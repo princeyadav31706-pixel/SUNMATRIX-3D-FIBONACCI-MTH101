@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SunMatrix 3D — Fibonacci Phyllotaxis, Field Sim &amp; Oil Estimator</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #F7F5EE;
+      color: #1E2622;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    h1, h2 {
+      font-family: 'Fraunces', Georgia, serif;
+    }
+    @media print {
+      #newsTickerBar, header button, header select, #sunflowerCard, #sensitivityChart { display: none !important; }
+      body { background: #FFFFFF !important; }
+    }
+    .ticker-wrap {
+      overflow: hidden;
+      background: #131B17;
+      color: #FEF3C7;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid rgba(251, 191, 36, 0.2);
+    }
+    .ticker-track {
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      will-change: transform;
+    }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      padding-right: 56px;
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+    #agriFactPopup {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    /* Dark Mode (High-Contrast Crisp Text) */
+    body[data-theme="dark"] {
+      background-color: #0F171A;
+      color: #F1F5F9;
+    }
+    body[data-theme="dark"] .botanical-card {
+      background: #182328 !important;
+      border-color: #2B3B42 !important;
+      color: #F1F5F9 !important;
+    }
+    body[data-theme="dark"] .text-\[\#646E68\] { color: #CBD5E1 !important; }
+    body[data-theme="dark"] .text-\[\#1E2622\],
+    body[data-theme="dark"] .text-\[\#23472A\],
+    body[data-theme="dark"] .text-\[\#3B5E42\] { color: #F8FAFC !important; }
+    body[data-theme="dark"] .bg-\[\#FAF8F2\],
+    body[data-theme="dark"] .bg-\[\#EFF5F0\],
+    body[data-theme="dark"] .bg-\[\#EFECE4\] { background-color: #212F36 !important; border-color: #33464F !important; }
+    body[data-theme="dark"] .bg-amber-50\/75,
+    body[data-theme="dark"] .bg-amber-50\/70,
+    body[data-theme="dark"] .bg-emerald-50\/80 { background-color: #1F2E2B !important; border-color: #365249 !important; color: #E2E8F0 !important; }
+    body[data-theme="dark"] input,
+    body[data-theme="dark"] select { background-color: #111A1E !important; color: #F8FAFC !important; border-color: #33464F !important; }
+
+    /* Neon Mode (Electric Cyber-Botanical, High-Contrast Text) */
+    body[data-theme="neon"] {
+      background-color: #070B0E;
+      color: #E6FFF7;
+    }
+    body[data-theme="neon"] .botanical-card {
+      background: #0D151B !important;
+      border: 1px solid rgba(52, 211, 153, 0.45) !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.16);
+      color: #E6FFF7 !important;
+    }
+    body[data-theme="neon"] .text-\[\#646E68\] { color: #A7F3D0 !important; }
+    body[data-theme="neon"] .text-\[\#1E2622\],
+    body[data-theme="neon"] .text-\[\#23472A\],
+    body[data-theme="neon"] .text-\[\#3B5E42\] { color: #ECFDF5 !important; }
+    body[data-theme="neon"] .bg-\[\#FAF8F2\],
+    body[data-theme="neon"] .bg-\[\#EFF5F0\],
+    body[data-theme="neon"] .bg-\[\#EFECE4\] { background-color: #111D26 !important; border-color: rgba(52, 211, 153, 0.35) !important; }
+    body[data-theme="neon"] .bg-amber-50\/75,
+    body[data-theme="neon"] .bg-amber-50\/70,
+    body[data-theme="neon"] .bg-emerald-50\/80 { background-color: #0E221D !important; border-color: rgba(52, 211, 153, 0.45) !important; color: #ECFDF5 !important; }
+    body[data-theme="neon"] input,
+    body[data-theme="neon"] select { background-color: #081015 !important; color: #6EE7B7 !important; border-color: rgba(52, 211, 153, 0.45) !important; }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .botanical-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid #E3DDD0;
+      border-radius: 18px;
+      box-shadow: 0 8px 28px rgba(30, 38, 34, 0.05);
+    }
+    .sun-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 45 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      border-radius: 0 !important;
+      padding: 14px 18px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow-y: auto !important;
+      background: #FAF8F2 !important;
+    }
+    .sun-fullscreen #sunViewportWrap {
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      flex: 1 1 0% !important;
+      min-height: 55vh !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Flowing Weather & Mandi Headlines Ticker (Non-Repeating) -->
+  <div id="newsTickerBar" class="ticker-wrap sticky top-0 z-30" title="Hover to pause">
+    <div id="newsTickerTrack" class="ticker-track"></div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-[#18221D] via-[#24362C] to-[#18221D] text-[#FAF8F2] py-3.5 px-4 sm:px-6 border-b border-amber-400/20">
+    <div class="max-w-[1440px] mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-0.5">
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-300">MTH 101 &bull; Fibonacci &amp; Matrices</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-300">3D Phyllotaxis, Bees &amp; Field Sim</span>
+        </div>
+        <h1 id="mainTitle" data-i18n="mainTitle" class="text-lg sm:text-xl font-bold tracking-tight">SunMatrix 3D: Fibonacci Capitulum &amp; Farm Oil Lab</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="langSelect" aria-label="Language" class="px-2.5 py-2 rounded-xl bg-white/10 text-white border border-white/20 text-xs font-semibold cursor-pointer focus:outline-none">
+          <option value="en" class="text-slate-900">English</option>
+          <option value="hi" class="text-slate-900">हिंदी (Hindi)</option>
+          <option value="pa" class="text-slate-900">ਪੰਜਾਬੀ (Punjabi)</option>
+          <option value="mr" class="text-slate-900">मराठी (Marathi)</option>
+          <option value="te" class="text-slate-900">తెలుగు (Telugu)</option>
+          <option value="ta" class="text-slate-900">தமிழ் (Tamil)</option>
+          <option value="kn" class="text-slate-900">ಕನ್ನಡ (Kannada)</option>
+          <option value="gu" class="text-slate-900">ગુજરાતી (Gujarati)</option>
+          <option value="bn" class="text-slate-900">বাংলা (Bengali)</option>
+        </select>
+        <button id="kisanModeBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 text-xs font-semibold cursor-pointer transition">
+          Kisan Mode: Off
+        </button>
+        <div class="inline-flex p-0.5 rounded-xl bg-white/10 border border-white/20" role="group" aria-label="Theme Mode">
+          <button type="button" data-theme-btn="light" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-400 text-[#18221D] cursor-pointer">Light</button>
+          <button type="button" data-theme-btn="dark" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-white/85 cursor-pointer">Dark</button>
+          <button type="button" data-theme-btn="neon" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-white/85 cursor-pointer">Neon</button>
+        </div>
+        <button id="printSheetBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold cursor-pointer transition">
+          Print Sheet
+        </button>
+        <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#18221D] text-xs font-bold cursor-pointer transition shadow-sm">
+          Export CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="botanical-card p-3.5">
+        <div data-i18n="kpiFlorets" class="text-[11px] text-[#646E68] font-medium">Effective Florets (N)</div>
+        <div class="text-lg sm:text-xl font-bold mono text-[#D99B26]" id="kpiFlorets">0</div>
+      </div>
+      <div class="botanical-card p-3.5">
+        <div data-i18n="kpiPack" class="text-[11px] text-[#646E68] font-medium">Packing Efficiency</div>
+        <div class="text-lg sm:text-xl font-bold mono text-[#4D6B53]" id="kpiPackEff">100%</div>
+      </div>
+      <div class="botanical-card p-3.5">
+        <div data-i18n="kpiPhoto" class="text-[11px] text-[#646E68] font-medium">Photosynthesis (&eta;)</div>
+        <div class="text-lg sm:text-xl font-bold mono text-amber-600" id="kpiPhoto">95%</div>
+      </div>
+      <div class="botanical-card p-3.5">
+        <div class="text-[11px] text-[#646E68] font-medium" id="lblKpiYield">Seed Yield (Quintals)</div>
+        <div class="text-lg sm:text-xl font-bold mono text-[#1E2622]" id="kpiQuintals">0 q</div>
+        <div class="text-[10px] text-[#646E68] mono" id="kpiSeeds">0 seeds</div>
+      </div>
+      <div class="botanical-card p-3.5">
+        <div data-i18n="kpiOil" class="text-[11px] text-[#646E68] font-medium">Est. Sunflower Oil</div>
+        <div class="text-lg sm:text-xl font-bold mono text-[#D99B26]" id="kpiOil">0 L</div>
+      </div>
+      <div class="botanical-card p-3.5 bg-[#EFF5F0] border-[#C4D8C8]">
+        <div data-i18n="kpiProfit" class="text-[11px] text-[#3B5E42] font-semibold">Est. Net Profit</div>
+        <div class="text-lg sm:text-xl font-bold mono text-[#23472A]" id="kpiProfit">&#8377;0</div>
+      </div>
+    </section>
+
+    <!-- Main Split: 3D Stage (Left) + Controls, Matrix & Sensitivity Chart (Right) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left: Interactive 3D Sunflower & 3D Field Stage -->
+      <div id="sunflowerCard" class="lg:col-span-6 botanical-card p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 data-i18n="sec1" class="text-base font-bold">1. 3D Capitulum, Bee Swarm &amp; Field View</h2>
+            <p class="text-xs text-[#646E68]">Drag to orbit &bull; Switch angles &bull; Clockwise (<span class="text-emerald-600 font-semibold">F<sub>k</sub></span>) &amp; CCW (<span class="text-sky-600 font-semibold">F<sub>k+1</sub></span>).</p>
+          </div>
+          <div class="inline-flex p-1 rounded-xl bg-[#EFECE4] border border-[#E3DDD0]" role="group" aria-label="3D View Mode">
+            <button id="viewSingleBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1E2622] text-white cursor-pointer transition">Single Flower</button>
+            <button id="viewFieldBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#646E68] cursor-pointer transition">3D Field (1 Acre)</button>
+          </div>
+        </div>
+
+        <!-- 3D Viewport with Angle Presets & Full Screen Toggle -->
+        <div id="sunViewportWrap" class="relative w-full rounded-2xl overflow-hidden border border-[#E3DDD0] bg-[#7EC8E3]" style="aspect-ratio: 1 / 1; max-height: 440px;">
+          <div class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-lg bg-black/55 text-white text-[11px] mono backdrop-blur-sm pointer-events-none" id="hud3D">
+            &theta; = 137.508&deg; &bull; Bees: 8
+          </div>
+          <div class="absolute top-3 right-3 z-10 flex flex-wrap items-center justify-end gap-1.5">
+            <select id="sunAnglePreset" aria-label="Camera Angle Preset" class="px-2 py-1 rounded-lg bg-[#1E2622]/85 text-white text-[11px] font-semibold shadow backdrop-blur-sm border border-white/15 cursor-pointer focus:outline-none">
+              <option value="angle45">Cam: 45&deg; Scenic</option>
+              <option value="front">Cam: Front</option>
+              <option value="top">Cam: Top-Down</option>
+              <option value="side">Cam: Side Profile</option>
+              <option value="zoom">Cam: Capitulum Zoom</option>
+            </select>
+            <button id="autoSunBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/90 hover:bg-amber-500 text-white text-[11px] font-semibold shadow cursor-pointer transition">
+              Sun-Track: On
+            </button>
+            <button id="fullscreenSunBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#1E2622]/90 hover:bg-[#1E2622] text-white text-[11px] font-semibold shadow cursor-pointer transition">
+              &#x26F6; Full Screen
+            </button>
+          </div>
+          <div class="absolute bottom-3 left-3 z-10 flex items-center gap-1">
+            <button id="zoomOutBtn" type="button" title="Zoom Out" class="w-8 h-8 rounded-lg bg-black/55 hover:bg-black/75 text-white font-bold text-sm backdrop-blur-sm cursor-pointer transition">&minus;</button>
+            <button id="zoomInBtn" type="button" title="Zoom In" class="w-8 h-8 rounded-lg bg-black/55 hover:bg-black/75 text-white font-bold text-sm backdrop-blur-sm cursor-pointer transition">+</button>
+          </div>
+          <div id="threeSunflowerContainer" class="w-full h-full cursor-grab active:cursor-grabbing" style="touch-action: none;"></div>
+        </div>
+
+        <!-- Golden-Angle What-If + Dual Spiral + Sunlight Controls -->
+        <div class="mt-4 space-y-3">
+          <!-- Golden Angle What-If Experiment -->
+          <div class="p-3 rounded-xl bg-amber-50/75 border border-amber-200 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-[#1E2622]">Golden-Angle &ldquo;What-If&rdquo; Divergence (&theta;)</span>
+              <div class="flex items-center gap-2">
+                <span class="mono font-bold text-amber-700" id="divAngleLabel">137.508&deg; (Optimal)</span>
+                <button id="snapGoldenBtn" type="button" class="px-2 py-0.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold cursor-pointer transition">
+                  Snap 137.508&deg;
+                </button>
+              </div>
+            </div>
+            <input id="divAngleSlider" type="range" min="132" max="143" step="0.05" value="137.508" class="w-full accent-amber-600 cursor-pointer" />
+            <p class="text-[11px] text-[#646E68]">Slide away from 137.508&deg; (e.g. 137.0&deg;) to see spokes, wasted space, and profit drop!</p>
+          </div>
+
+          <!-- Live 7-Day Rainfall Forecast & Official MSP Banner -->
+          <div id="liveWeatherMspBanner" class="p-3 rounded-xl bg-sky-50/80 border border-sky-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-slate-800 flex items-center gap-1.5">
+                <span id="weatherStatusDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+                <span id="liveWeatherTitle">Fetching 7-day forecast...</span>
+              </div>
+              <div class="text-[11px] text-[#646E68] mono mt-0.5" id="liveMspDetails">KMS 2026-27 MSP: ₹8,343/q</div>
+            </div>
+            <button id="refreshWeatherBtn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold cursor-pointer shrink-0">
+              Sync Live Weather
+            </button>
+          </div>
+
+          <!-- Real-World Agronomic Stressors (Sowing Date, Pest/Fungal, Soil Salinity) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pb-1">
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Sowing Date Window</span>
+              <select id="sowingSelect" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="1.00" selected>Optimal Window (0%)</option>
+                <option value="0.92">2 Weeks Late (-8%)</option>
+                <option value="0.82">4 Weeks Late (-18%)</option>
+              </select>
+            </label>
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Pest / Fungal Risk</span>
+              <select id="pestSelect" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="1.00" selected>Controlled (0%)</option>
+                <option value="0.90">Mild Alternaria (-10%)</option>
+                <option value="0.78">Moderate Outbreak (-22%)</option>
+                <option value="0.60">Severe Head Borer (-40%)</option>
+              </select>
+            </label>
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Soil Salinity (EC)</span>
+              <select id="salinitySelect" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="1.00" selected>Normal Soil (0%)</option>
+                <option value="0.92">Mildly Saline (-8%)</option>
+                <option value="0.82">Moderate Salinity (-18%)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span>Sun Position (East &rarr; West)</span>
+                <span class="mono font-bold text-amber-600" id="sunAngleLabel">25&deg;</span>
+              </div>
+              <input id="sunAngleSlider" type="range" min="-65" max="65" step="1" value="25" class="w-full accent-amber-500 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span>Sunlight Hours / Day</span>
+                <span class="mono font-bold text-amber-600" id="sunHoursLabel">8.5 hrs</span>
+              </div>
+              <input id="sunHoursSlider" type="range" min="3" max="12" step="0.5" value="8.5" class="w-full accent-amber-500 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span>Flower Diameter (cm)</span>
+                <span class="mono font-bold text-[#D99B26]" id="diamLabel">20 cm</span>
+              </div>
+              <input id="diamSlider" type="range" min="10" max="36" step="1" value="20" class="w-full accent-[#D99B26] cursor-pointer" />
+            </div>
+            <div>
+              <label for="fibHighlightSelect" class="block text-xs font-medium mb-1">Dual Parastichy Spirals (CW / CCW)</label>
+              <select id="fibHighlightSelect" class="w-full px-3 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="0,0">None (Natural Seed Colors)</option>
+                <option value="8,13">(8, 13) &mdash; Green &amp; Blue</option>
+                <option value="13,21">(13, 21) &mdash; Green &amp; Blue</option>
+                <option value="21,34" selected>(21, 34) &mdash; Green &amp; Blue</option>
+                <option value="34,55">(34, 55) &mdash; Green &amp; Blue</option>
+                <option value="55,89">(55, 89) &mdash; Green &amp; Blue</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Seed Click Inspector Readout -->
+          <div id="seedInspectorBar" class="px-3 py-2 rounded-xl bg-[#FAF8F2] border border-[#E3DDD0] text-xs mono text-[#1E2622]">
+            Click any 3D seed on the capitulum to inspect index <span class="font-bold text-[#D99B26]">n</span>, polar coords <span class="font-bold">(r<sub>n</sub>, &theta;<sub>n</sub>)</span> &amp; spirals.
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span>Density (1/c&sup2;)</span>
+                <span class="mono font-bold text-[#4D6B53]" id="densityLabel">3.2 /cm&sup2;</span>
+              </div>
+              <input id="densitySlider" type="range" min="1.5" max="5.5" step="0.1" value="3.2" class="w-full accent-[#4D6B53] cursor-pointer" />
+            </div>
+            <button id="growBtn" type="button" class="py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer transition shadow-sm">
+              &#9654; Grow Capitulum
+            </button>
+            <button id="swarmBtn" type="button" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer transition shadow-sm">
+              Bee Swarm Wave
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Field, Matrix & Profit Sensitivity Chart -->
+      <div class="lg:col-span-6 space-y-5">
+
+        <!-- Agricultural Parameters -->
+        <div class="botanical-card p-5 space-y-3">
+          <h2 class="text-base font-bold" id="sec2Title">2. Hybrid, Region &amp; Field Inputs</h2>
+
+          <!-- Hybrid Variety & Regional Season Presets -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pb-2 border-b border-[#EFECE4]">
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">Hybrid Variety</span>
+              <select id="hybridSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="high_oil" selected>High-Oil Hybrid (22cm)</option>
+                <option value="drought">Drought-Tolerant (17cm)</option>
+                <option value="jumbo">Jumbo Seed (28cm)</option>
+                <option value="custom">Custom Sliders</option>
+              </select>
+            </label>
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">Sunflower Belt (India)</span>
+              <select id="regionSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="raichur" selected>Raichur / Gadag, Karnataka (#1)</option>
+                <option value="kurnool">Kurnool, Andhra Pradesh</option>
+                <option value="latur">Latur / Solapur, Maharashtra</option>
+                <option value="kurukshetra">Kurukshetra, Haryana</option>
+                <option value="mohali">Mohali / Ludhiana, Punjab</option>
+                <option value="madhepura">Madhepura, Bihar</option>
+                <option value="cuttack">Cuttack, Odisha</option>
+                <option value="dindigul">Dindigul, Tamil Nadu</option>
+              </select>
+            </label>
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">Land Unit</span>
+              <select id="landUnitSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="acres" selected>Acres</option>
+                <option value="hectares">Hectares (2.47 ac)</option>
+                <option value="bigha">Bigha (0.62 ac)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span id="areaTitleLabel" data-i18n="lblArea">Farm Area</span>
+                <span class="mono font-bold" id="areaLabel">2.0 acres</span>
+              </div>
+              <input id="areaSlider" type="range" min="0.5" max="20" step="0.5" value="2.0" class="w-full accent-[#4D6B53] cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span data-i18n="lblPoll">Bee Pollination Success (%)</span>
+                <span class="mono font-bold" id="pollLabel">78% &plusmn; 5%</span>
+              </div>
+              <input id="pollSlider" type="range" min="40" max="98" step="1" value="78" class="w-full accent-[#4D6B53] cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span data-i18n="lblOilPct">Base Oil Extraction (%)</span>
+                <span class="mono font-bold" id="oilPctLabel">40%</span>
+              </div>
+              <input id="oilPctSlider" type="range" min="25" max="50" step="1" value="40" class="w-full accent-[#D99B26] cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span data-i18n="lblPlants">Plants / Acre</span>
+                <span class="mono font-bold" id="plantsLabel">22,000</span>
+              </div>
+              <input id="plantsSlider" type="range" min="12000" max="32000" step="1000" value="22000" class="w-full accent-[#4D6B53] cursor-pointer" />
+            </div>
+            <div class="sm:col-span-2">
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span data-i18n="lblRain">Seasonal Rainfall &amp; Soil Moisture (mm)</span>
+                <span class="mono font-bold text-sky-700" id="rainLabel">600 mm (Optimal Zone Moisture)</span>
+              </div>
+              <input id="rainSlider" type="range" min="200" max="1000" step="25" value="600" class="w-full accent-sky-600 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Real-World Agronomy & Processing Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#EFECE4]">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span data-i18n="lblSeedFill">Seed-Fill Ratio (vs. Hollow Center)</span>
+                <span class="mono font-bold text-amber-700" id="seedFillLabel">88%</span>
+              </div>
+              <input id="seedFillSlider" type="range" min="60" max="100" step="1" value="88" class="w-full accent-amber-600 cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span data-i18n="lblPostLoss">Post-Harvest &amp; Bird Loss (%)</span>
+                <span class="mono font-bold text-rose-700" id="postLossLabel">6%</span>
+              </div>
+              <input id="postLossSlider" type="range" min="2" max="15" step="1" value="6" class="w-full accent-rose-500 cursor-pointer" />
+            </div>
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">Extraction Method</span>
+              <select id="extractMethodSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="cold">Cold-Press Expeller (34%)</option>
+                <option value="solvent" selected>Solvent Extraction (42%)</option>
+                <option value="custom">Custom Slider %</option>
+              </select>
+            </label>
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">Soil NPK + Boron Plan</span>
+              <select id="npkSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] text-xs font-semibold cursor-pointer">
+                <option value="low">Low Input (+0% / &#8377;0)</option>
+                <option value="std" selected>Standard NPK (+5% / &#8377;3,500/ac)</option>
+                <option value="boron">NPK + Boron Boost (+12% / &#8377;5,200/ac)</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- 100-Seed Weight Calibration & Mandi Moisture Discount -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#EFECE4]">
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span>100-Seed Weight Calibration (g)</span>
+                <span class="mono font-bold text-[#4D6B53]" id="seedWeightLabel">5.5 g (55 g / 1000)</span>
+              </div>
+              <input id="seedWeightSlider" type="range" min="3.5" max="8.5" step="0.1" value="5.5" class="w-full accent-[#4D6B53] cursor-pointer" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <span>Harvest Moisture % (Mandi Cut &gt;9%)</span>
+                <span class="mono font-bold text-rose-700" id="moistureLabel">9.0% (0% Cut)</span>
+              </div>
+              <input id="moistureSlider" type="range" min="7" max="16" step="0.5" value="9.0" class="w-full accent-rose-500 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Sowing-to-Harvest Cashflow Split + Oilcake/Milling -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-[#EFECE4]">
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Upfront (&#8377;/Ac)</span>
+              <input id="costUpfrontInput" type="number" min="1000" max="50000" step="500" value="9500" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Mid-Season (&#8377;/Ac)</span>
+              <input id="costMidInput" type="number" min="1000" max="50000" step="500" value="7500" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Harvest (&#8377;/Ac)</span>
+              <input id="costHarvestInput" type="number" min="1000" max="50000" step="500" value="5000" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Oilcake (&#8377;/kg)</span>
+              <input id="cakePriceInput" type="number" min="10" max="100" value="28" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+            <label class="text-[11px]">
+              <span class="block text-[#646E68] mb-1">Milling (&#8377;/q)</span>
+              <input id="millingFeeInput" type="number" min="50" max="1000" step="25" value="250" class="w-full px-2 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+          </div>
+          <div id="cashflowSummary" class="p-2.5 rounded-xl bg-[#FAF8F2] border border-[#E3DDD0] text-xs text-[#1E2622]"></div>
+        </div>
+
+        <!-- Matrix Representation (3 Field Zones x 3 Flower Size Classes) -->
+        <div class="botanical-card p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 data-i18n="sec3" class="text-base font-bold">3. Zone &times; Size Matrix (M &middot; y)</h2>
+            <span class="text-[11px] mono text-[#646E68]" id="fibPairBadge">Pair: (21, 34)</span>
+          </div>
+          <div id="matrixDisplay" class="overflow-x-auto bg-[#FAF8F2] rounded-xl p-3 border border-[#E3DDD0] text-xs mono"></div>
+          <div id="rangeSummary" class="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-[#1E2622]"></div>
+          <div id="liveMathProofBox" class="p-3 rounded-xl bg-[#FAF8F2] border border-[#E3DDD0] text-[11px] mono text-[#1E2622] space-y-1">
+            Live Math Proof loading...
+          </div>
+        </div>
+
+        <!-- Raw Seed Sale vs. Press Oil Comparison Card -->
+        <div class="botanical-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 data-i18n="secCompare" class="text-base font-bold">3B. Raw Seed Mandi Sale vs. Oil Extraction</h2>
+            <label class="text-xs flex items-center gap-1.5">
+              <span class="text-[#646E68]">Raw Seed (&#8377;/q):</span>
+              <input id="rawSeedPriceInput" type="number" min="2000" max="15000" step="100" value="8343" class="w-24 px-2 py-1 rounded-lg border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+          </div>
+          <div id="rawVsOilComparison" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+        </div>
+
+        <!-- 3-Scenario Price Volatility & Break-Even Risk Matrix -->
+        <div class="botanical-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 data-i18n="sec4" class="text-base font-bold">4. Price Volatility Vector &amp; Break-Even Risk</h2>
+            <span id="breakEvenBadge" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold mono">Break-Even: &#8377;0/L</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">Low Mandi (&#8377;/L)</span>
+              <input id="priceLowInput" type="number" min="50" max="500" value="140" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">MSP / Base (&#8377;/L)</span>
+              <input id="oilPriceInput" type="number" min="50" max="500" value="165" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+            <label class="text-xs">
+              <span class="block text-[#646E68] mb-1">Peak Mandi (&#8377;/L)</span>
+              <input id="pricePeakInput" type="number" min="50" max="500" value="195" class="w-full px-2.5 py-1.5 rounded-xl border border-[#E3DDD0] bg-[#FAF8F2] mono font-bold" />
+            </label>
+          </div>
+          <div id="scenarioMatrixDisplay" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#1E2622]">500-Season Monte Carlo Stress Test</span>
+              <button id="monteCarloBtn" type="button" class="px-3 py-1 rounded-lg bg-[#1E2622] hover:bg-black text-white text-[11px] font-semibold cursor-pointer transition">
+                Run 500-Season Risk Sim
+              </button>
+            </div>
+            <div id="monteCarloResult" class="text-xs text-[#646E68] mono">
+              Simulates combined weather, pollination, and mandi price shocks...
+            </div>
+          </div>
+          <div id="byProductNote" class="p-2.5 rounded-xl bg-[#FAF8F2] border border-[#E3DDD0] text-xs text-[#646E68]"></div>
+          <!-- Saved Season Snapshots -->
+          <div class="pt-2 border-t border-[#EFECE4] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold">Saved Season Comparisons</span>
+              <div class="flex gap-1.5">
+                <button id="saveSeasonBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">+ Save Season</button>
+                <button id="clearSeasonsBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#EFECE4] text-[#646E68] text-[11px] font-semibold cursor-pointer">Clear</button>
+              </div>
+            </div>
+            <div id="savedSeasonsList" class="space-y-1 text-[11px] mono text-[#646E68]">No seasons saved yet.</div>
+          </div>
+        </div>
+
+        <!-- Sensitivity Chart: Profit vs. Sunlight Hours -->
+        <div class="botanical-card p-5 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">4. Profit Sensitivity Curve (Profit vs. Sunlight)</h2>
+            <span class="text-[11px] text-[#646E68]">Live &eta; Curve</span>
+          </div>
+          <div class="relative h-56">
+            <canvas id="sensitivityChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Random Pop-up Agriculture Fact Notification -->
+  <div id="agriFactPopup" class="fixed bottom-5 right-5 z-40 max-w-xs sm:max-w-sm px-4 py-3 rounded-2xl bg-[#18221D] text-[#FAF8F2] text-xs shadow-xl border border-amber-400/25 opacity-0 pointer-events-none translate-y-3">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <span class="font-bold text-amber-300 uppercase tracking-wider text-[10px]">Agri &amp; Sunflower Fact</span>
+      <button id="closeFactBtn" type="button" class="text-white/70 hover:text-white text-xs cursor-pointer">&times;</button>
+    </div>
+    <p id="agriFactText" class="leading-snug"></p>
+  </div>
+
+  <script>
+    const GOLDEN_DEG = 137.507764;
+    const FIB_NUMS = [5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597];
+
+    // =========================================================================
+    // 1. THREE.JS SCENE: SINGLE FLOWER, 3D FIELD VIEW, CLOUDS & BEES
+    // =========================================================================
+    let scene, camera, renderer, sunLight, sunSphere, groundMesh;
+    let singlePlantGroup, flowerHeadGroup, floretsGroup;
+    let fieldGroup, cloudGroup, beesGroup;
+    let viewMode = "single"; // "single" | "field"
+    let autoSunTrack = true;
+    let camYaw = 0.28, camPitch = 0.25, camDist = 5.2, targetCamDist = 5.2, isCapitulumZoom = false, isDragging = false, prevMouse = { x: 0, y: 0 };
+    let floretsInstanced = null;
+    let selectedSeedIdx = -1;
+    let isGrowing = false;
+    let growthCount = 9999;
+    let maxDrawN = 680;
+    let pollWaveProgress = 1.0;
+    let seedFillRatioGlobal = 0.88;
+    let sensitivityChart = null;
+
+    function createMeadowTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(256, 256, 30, 256, 256, 260);
+      grad.addColorStop(0, "#4F772D");
+      grad.addColorStop(0.6, "#31572C");
+      grad.addColorStop(1, "#1E3A1E");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 1800; i++) {
+        g.fillStyle = Math.random() > 0.45 ? "rgba(144, 190, 109, 0.28)" : "rgba(30, 58, 30, 0.35)";
+        g.fillRect(Math.random() * 512, Math.random() * 512, 3, 5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      return tex;
+    }
+
+    function createSkyDomeTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const g = c.getContext("2d");
+      const sky = g.createLinearGradient(0, 0, 0, 512);
+      sky.addColorStop(0, "#1D4ED8");   // Rich upper sky
+      sky.addColorStop(0.45, "#60A5FA"); // Crisp mid blue
+      sky.addColorStop(0.75, "#BAE6FD"); // Horizon glow
+      sky.addColorStop(1, "#FDE68A");   // Warm golden-hour rim
+      g.fillStyle = sky;
+      g.fillRect(0, 0, 512, 512);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeRealisticLeafTexture() {
+      const lc = document.createElement("canvas");
+      lc.width = 256; lc.height = 256;
+      const g = lc.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, "#2D5A27");
+      grad.addColorStop(0.5, "#3E7032");
+      grad.addColorStop(1, "#4F833B");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+
+      // Prominent Midrib
+      g.strokeStyle = "#84A955";
+      g.lineWidth = 5;
+      g.beginPath(); g.moveTo(128, 256); g.lineTo(128, 12); g.stroke();
+
+      // Branching Lateral Veins & Fine Reticulate Veinlets
+      for (let y = 36; y < 236; y += 26) {
+        g.strokeStyle = "rgba(155, 195, 95, 0.72)";
+        g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(128, y); g.quadraticCurveTo(75, y - 14, 18, y - 34); g.stroke();
+        g.beginPath(); g.moveTo(128, y); g.quadraticCurveTo(181, y - 14, 238, y - 34); g.stroke();
+
+        // Secondary veinlets
+        g.strokeStyle = "rgba(155, 195, 95, 0.35)";
+        g.lineWidth = 1;
+        g.beginPath(); g.moveTo(75, y - 12); g.lineTo(52, y - 38); g.stroke();
+        g.beginPath(); g.moveTo(181, y - 12); g.lineTo(204, y - 38); g.stroke();
+      }
+
+      // Fine Trichomes (microscopic leaf hairs)
+      g.strokeStyle = "rgba(240, 253, 244, 0.25)";
+      g.lineWidth = 0.8;
+      for (let i = 0; i < 420; i++) {
+        const tx = Math.random() * 256;
+        const ty = Math.random() * 256;
+        g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + (Math.random() - 0.5) * 5, ty - 4); g.stroke();
+      }
+      return new THREE.CanvasTexture(lc);
+    }
+
+    function makeStripedSeedTexture() {
+      const sc = document.createElement("canvas");
+      sc.width = 64; sc.height = 64;
+      const g = sc.getContext("2d");
+      g.fillStyle = "#29211B";
+      g.fillRect(0, 0, 64, 64);
+      g.fillStyle = "#D6C7B2";
+      for (let x = 4; x < 64; x += 12) {
+        g.fillRect(x, 0, 4, 64);
+      }
+      return new THREE.CanvasTexture(sc);
+    }
+
+    function makePetalTexture() {
+      const pc = document.createElement("canvas");
+      pc.width = 256; pc.height = 128;
+      const pg = pc.getContext("2d");
+      const pGrad = pg.createLinearGradient(0, 0, 256, 0);
+      pGrad.addColorStop(0, "#C2410C");   // Deep saffron-orange base
+      pGrad.addColorStop(0.22, "#EA580C");
+      pGrad.addColorStop(0.50, "#FACC15"); // Rich sunflower gold
+      pGrad.addColorStop(1, "#FEF08A");    // Luminous tip
+      pg.fillStyle = pGrad;
+      pg.fillRect(0, 0, 256, 128);
+      // Delicate botanical petal veins
+      pg.strokeStyle = "rgba(180, 83, 9, 0.22)";
+      pg.lineWidth = 1.5;
+      for (let y = 16; y < 128; y += 16) {
+        pg.beginPath();
+        pg.moveTo(0, 64);
+        pg.quadraticCurveTo(120, y, 256, y);
+        pg.stroke();
+      }
+      return new THREE.CanvasTexture(pc);
+    }
+
+    function initThreeScene() {
+      const container = document.getElementById("threeSunflowerContainer");
+      const w = container.clientWidth || 440;
+      const h = container.clientHeight || 440;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xCFE8F7);
+      scene.fog = new THREE.Fog(0xCFE8F7, 14, 38);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xfffbe6, 0x3b4f33, 0.72));
+      sunLight = new THREE.DirectionalLight(0xfff1c9, 1.45);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 30;
+      sunLight.shadow.camera.left = -8;
+      sunLight.shadow.camera.right = 8;
+      sunLight.shadow.camera.top = 8;
+      sunLight.shadow.camera.bottom = -8;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      sunSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0xFDE047 })
+      );
+      scene.add(sunSphere);
+
+      // Rich Sky Dome Background
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(55, 32, 24),
+        new THREE.MeshBasicMaterial({ map: createSkyDomeTexture(), side: THREE.BackSide })
+      );
+      scene.add(skyDome);
+
+      // Lush Sunlit Meadow Ground (tints with Rainfall!)
+      groundMesh = new THREE.Mesh(
+        new THREE.CircleGeometry(24, 48),
+        new THREE.MeshStandardMaterial({ map: createMeadowTexture(), roughness: 0.85 })
+      );
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.y = -2.4;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      // --- SINGLE FLOWER GROUP ---
+      singlePlantGroup = new THREE.Group();
+      scene.add(singlePlantGroup);
+
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x3D6931, roughness: 0.78 });
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.15, 3.1, 16), stemMat);
+      stem.position.set(0, -0.95, -0.14);
+      stem.castShadow = true;
+      singlePlantGroup.add(stem);
+
+      // Fine Stem Trichomes (hairy sunflower stalk)
+      const trichMat = new THREE.MeshBasicMaterial({ color: 0xDCFCE7, transparent: true, opacity: 0.55 });
+      const trichGeo = new THREE.ConeGeometry(0.008, 0.06, 4);
+      for (let ti = 0; ti < 70; ti++) {
+        const ty = -2.3 + (ti / 70) * 2.7;
+        const ta = ti * 2.39996;
+        const tr = new THREE.Mesh(trichGeo, trichMat);
+        tr.position.set(Math.cos(ta) * 0.13, ty, -0.14 + Math.sin(ta) * 0.13);
+        tr.rotation.z = -Math.cos(ta) * 1.2;
+        tr.rotation.x = Math.sin(ta) * 1.2;
+        singlePlantGroup.add(tr);
+      }
+
+      // 3D Phyllotactic Cordate (Heart-Shaped, Serrated) Sunflower Leaves spiraling up the stem
+      const leafShape = new THREE.Shape();
+      leafShape.moveTo(0, 0);
+      leafShape.bezierCurveTo(-0.35, -0.18, -0.58, 0.25, -0.42, 0.65);
+      leafShape.lineTo(-0.22, 0.92);
+      leafShape.lineTo(0, 1.18);
+      leafShape.lineTo(0.22, 0.92);
+      leafShape.lineTo(0.42, 0.65);
+      leafShape.bezierCurveTo(0.58, 0.25, 0.35, -0.18, 0, 0);
+
+      const cordateLeafGeo = new THREE.ShapeGeometry(leafShape, 12);
+      const realisticLeafMat = new THREE.MeshStandardMaterial({
+        map: makeRealisticLeafTexture(),
+        roughness: 0.62,
+        side: THREE.DoubleSide
+      });
+      const petioleGeo = new THREE.CylinderGeometry(0.022, 0.032, 0.45, 8);
+      petioleGeo.rotateX(Math.PI / 2);
+
+      for (let li = 0; li < 6; li++) {
+        const leafHolder = new THREE.Group();
+        const ly = -2.0 + li * 0.38;
+        const lAng = li * ((GOLDEN_DEG * Math.PI) / 180); // Leaves also follow 137.5° phyllotaxis!
+        leafHolder.position.set(0, ly, -0.14);
+        leafHolder.rotation.y = lAng;
+
+        const petiole = new THREE.Mesh(petioleGeo, stemMat);
+        petiole.position.set(0, 0.06, 0.22);
+        petiole.rotation.x = -0.35;
+
+        const blade = new THREE.Mesh(cordateLeafGeo, realisticLeafMat);
+        blade.position.set(0, 0.12, 0.40);
+        blade.rotation.x = 1.05 + (li % 2) * 0.12; // Natural outward droop in 3D
+        const lScale = 0.92 - li * 0.07;
+        blade.scale.set(lScale, lScale, lScale);
+        blade.castShadow = true;
+        blade.receiveShadow = true;
+
+        leafHolder.add(petiole, blade);
+        singlePlantGroup.add(leafHolder);
+      }
+
+      flowerHeadGroup = new THREE.Group();
+      flowerHeadGroup.position.set(0, 0.65, 0);
+      singlePlantGroup.add(flowerHeadGroup);
+
+      const sepalCup = new THREE.Mesh(
+        new THREE.ConeGeometry(1.18, 0.65, 24),
+        new THREE.MeshStandardMaterial({ color: 0x3A6330, roughness: 0.7 })
+      );
+      sepalCup.rotation.x = -Math.PI / 2;
+      sepalCup.position.z = -0.32;
+      sepalCup.castShadow = true;
+      flowerHeadGroup.add(sepalCup);
+
+      const disc = new THREE.Mesh(
+        new THREE.SphereGeometry(1.14, 36, 22),
+        new THREE.MeshStandardMaterial({ color: 0x1F1209, roughness: 0.92 })
+      );
+      disc.scale.set(1, 1, 0.22);
+      disc.castShadow = true;
+      disc.receiveShadow = true;
+      flowerHeadGroup.add(disc);
+
+      // Sculpted Botanical Ray Petals (3 staggered rings with tapered tips & natural curl)
+      const petalShape = new THREE.Shape();
+      petalShape.moveTo(0, 0);
+      petalShape.quadraticCurveTo(0.28, 0.19, 0.72, 0.10);
+      petalShape.quadraticCurveTo(0.95, 0.04, 1.05, 0);
+      petalShape.quadraticCurveTo(0.95, -0.04, 0.72, -0.10);
+      petalShape.quadraticCurveTo(0.28, -0.19, 0, 0);
+
+      const petalGeo = new THREE.ShapeGeometry(petalShape, 12);
+      const petalTex = makePetalTexture();
+      const petalMat1 = new THREE.MeshStandardMaterial({ map: petalTex, roughness: 0.38, side: THREE.DoubleSide });
+      const petalMat2 = new THREE.MeshStandardMaterial({ map: petalTex, color: 0xFEF08A, roughness: 0.44, side: THREE.DoubleSide });
+
+      for (let ring = 0; ring < 3; ring++) {
+        const count = ring === 0 ? 22 : 24;
+        for (let i = 0; i < count; i++) {
+          const ang = ((i + ring * 0.37) / count) * Math.PI * 2;
+          const p = new THREE.Mesh(petalGeo, ring === 1 ? petalMat2 : petalMat1);
+          const dist = ring === 0 ? 0.98 : ring === 1 ? 0.94 : 0.90;
+          p.position.set(Math.cos(ang) * dist, Math.sin(ang) * dist, -0.03 - ring * 0.045);
+          p.rotation.z = ang;
+          p.rotation.y = -0.12 - ring * 0.11;
+          p.scale.setScalar(ring === 2 ? 0.92 : 1.0);
+          p.castShadow = true;
+          p.receiveShadow = true;
+          flowerHeadGroup.add(p);
+        }
+      }
+
+      floretsGroup = new THREE.Group();
+      flowerHeadGroup.add(floretsGroup);
+
+      // --- 3D BEES SWARM GROUP ---
+      beesGroup = new THREE.Group();
+      singlePlantGroup.add(beesGroup);
+
+      // --- 3D FIELD VIEW (1 ACRE: ZONES A, B, C + MOVING CLOUDS) ---
+      fieldGroup = new THREE.Group();
+      fieldGroup.visible = false;
+      scene.add(fieldGroup);
+
+      // Shared geometries/materials so every field flower matches the detailed Single Flower at 60fps
+      const fStemGeo = new THREE.CylinderGeometry(0.065, 0.095, 2.1, 10);
+      const fLeafGeo = new THREE.SphereGeometry(0.38, 10, 8);
+      fLeafGeo.scale(1.4, 0.12, 0.72);
+      const fSepalGeo = new THREE.ConeGeometry(0.62, 0.36, 18);
+      fSepalGeo.rotateX(-Math.PI / 2);
+      const fDiscGeo = new THREE.SphereGeometry(0.60, 20, 14);
+      fDiscGeo.scale(1, 1, 0.24);
+      const fSeedGeo = new THREE.CylinderGeometry(0.015, 0.032, 0.065, 5);
+      fSeedGeo.rotateX(Math.PI / 2);
+
+      const fStemMat = new THREE.MeshStandardMaterial({ color: 0x3F6A34, roughness: 0.65 });
+      const fSepalMat = new THREE.MeshStandardMaterial({ color: 0x3A6330, roughness: 0.7 });
+      const fDiscMat = new THREE.MeshStandardMaterial({ color: 0x1F1209, roughness: 0.9 });
+      const fSeedMat = new THREE.MeshStandardMaterial({ color: 0x92400E, roughness: 0.5 });
+
+      const zoneColors = [0x4ADE80, 0xFACC15, 0x94A3B8];
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const zoneIdx = r < 0 ? 0 : r === 0 ? 1 : 2;
+          const sizeType = (Math.abs(r + c) % 3 === 0) ? 1.18 : (Math.abs(r + c) % 3 === 1) ? 0.96 : 0.76;
+          const pGroup = new THREE.Group();
+          pGroup.position.set(c * 2.15, -2.4, r * 2.15);
+
+          const st = new THREE.Mesh(fStemGeo, fStemMat);
+          st.position.y = 1.05 * sizeType;
+          st.scale.set(sizeType, sizeType, sizeType);
+          st.castShadow = true;
+
+          const lfL = new THREE.Mesh(fLeafGeo, fStemMat);
+          lfL.position.set(-0.34 * sizeType, 1.0 * sizeType, 0);
+          lfL.rotation.set(0.25, 0.2, 0.45);
+          lfL.scale.setScalar(sizeType);
+
+          const lfR = new THREE.Mesh(fLeafGeo, fStemMat);
+          lfR.position.set(0.34 * sizeType, 0.75 * sizeType, 0);
+          lfR.rotation.set(0.2, -0.2, -0.45);
+          lfR.scale.setScalar(sizeType);
+
+          const head = new THREE.Group();
+          head.position.set(0, 2.08 * sizeType, 0.08);
+          head.rotation.x = -0.22;
+          head.scale.setScalar(sizeType);
+
+          const sepal = new THREE.Mesh(fSepalGeo, fSepalMat);
+          sepal.position.z = -0.18;
+          head.add(sepal);
+
+          const d = new THREE.Mesh(fDiscGeo, fDiscMat);
+          d.castShadow = true;
+          d.receiveShadow = true;
+          head.add(d);
+
+          // Sculpted botanical ray petals (2 staggered rings matching single flower)
+          for (let ring = 0; ring < 2; ring++) {
+            const pCount = 18;
+            for (let pi = 0; pi < pCount; pi++) {
+              const ang = ((pi + ring * 0.5) / pCount) * Math.PI * 2;
+              const p = new THREE.Mesh(petalGeo, ring === 1 ? petalMat2 : petalMat1);
+              p.scale.setScalar(0.53);
+              const dist = ring === 0 ? 0.52 : 0.49;
+              p.position.set(Math.cos(ang) * dist, Math.sin(ang) * dist, -0.02 - ring * 0.025);
+              p.rotation.z = ang;
+              p.rotation.y = -0.14 - ring * 0.1;
+              head.add(p);
+            }
+          }
+
+          // Fibonacci 3D seeds on every field flower head
+          const fN = 89;
+          const fInst = new THREE.InstancedMesh(fSeedGeo, fSeedMat, fN);
+          const fDummy = new THREE.Object3D();
+          const fScale = 0.54 / Math.sqrt(fN);
+          for (let sn = 1; sn <= fN; sn++) {
+            const sr = fScale * Math.sqrt(sn);
+            const sth = sn * ((GOLDEN_DEG * Math.PI) / 180);
+            const sx = sr * Math.cos(sth);
+            const sy = sr * Math.sin(sth);
+            const sz = 0.14 * Math.sqrt(Math.max(0, 1 - (sr / 0.6) ** 2));
+            fDummy.position.set(sx, sy, sz + 0.015);
+            fDummy.lookAt(sx * 1.4, sy * 1.4, sz + 0.8);
+            fDummy.updateMatrix();
+            fInst.setMatrixAt(sn - 1, fDummy.matrix);
+          }
+          fInst.instanceMatrix.needsUpdate = true;
+          head.add(fInst);
+
+          const zRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.28, 0.36, 16),
+            new THREE.MeshBasicMaterial({ color: zoneColors[zoneIdx], side: THREE.DoubleSide })
+          );
+          zRing.rotation.x = -Math.PI / 2;
+          zRing.position.y = 0.02;
+
+          pGroup.add(st, lfL, lfR, head, zRing);
+          pGroup.userData = { head };
+          fieldGroup.add(pGroup);
+        }
+      }
+
+      // Moving Shade Clouds for 3D Field View
+      cloudGroup = new THREE.Group();
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+      for (let i = 0; i < 3; i++) {
+        const cl = new THREE.Group();
+        for (let b = 0; b < 3; b++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.85 - b * 0.15, 12, 10), cloudMat);
+          puff.position.set((b - 1) * 0.75, 0, (b % 2) * 0.25);
+          puff.castShadow = true;
+          cl.add(puff);
+        }
+        cl.position.set(-6 + i * 6, 11.5 + (i % 2) * 1.6, -4 + i * 2.2);
+        cl.scale.setScalar(1.45);
+        cloudGroup.add(cl);
+      }
+      fieldGroup.add(cloudGroup);
+
+      // Multi-Touch Pinch-to-Zoom, Trackpad/Mouse Wheel Zoom, & Single-Finger Orbit
+      const dom = renderer.domElement;
+      const activePointers = new Map();
+      let lastPinchDist = null;
+
+      dom.addEventListener("pointerdown", (e) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size === 1) {
+          isDragging = true;
+          prevMouse = { x: e.clientX, y: e.clientY };
+          lastPinchDist = null;
+        } else if (activePointers.size === 2) {
+          isDragging = false;
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+      });
+
+      const releasePointer = (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = null;
+        if (activePointers.size === 0) isDragging = false;
+        else if (activePointers.size === 1) {
+          const rem = Array.from(activePointers.values())[0];
+          prevMouse = { x: rem.x, y: rem.y };
+          isDragging = true;
+        }
+      };
+      window.addEventListener("pointerup", releasePointer);
+      window.addEventListener("pointercancel", releasePointer);
+
+      dom.addEventListener("pointermove", (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist !== null) {
+            const delta = lastPinchDist - dist;
+            targetCamDist = Math.max(1.8, Math.min(16.0, targetCamDist + delta * 0.025));
+          }
+          lastPinchDist = dist;
+        }
+      });
+
+      dom.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.ctrlKey ? 0.035 : 0.005;
+        targetCamDist = Math.max(1.8, Math.min(16.0, targetCamDist + e.deltaY * factor));
+      }, { passive: false });
+      const seedRaycaster = new THREE.Raycaster();
+      const seedMouse = new THREE.Vector2();
+      let downPos = { x: 0, y: 0 };
+      dom.addEventListener("pointerdown", (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+      dom.addEventListener("click", (e) => {
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return; // ignore orbit drag
+        if (!floretsInstanced || viewMode !== "single") return;
+        const rect = dom.getBoundingClientRect();
+        seedMouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        seedMouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        seedRaycaster.setFromCamera(seedMouse, camera);
+        const hits = seedRaycaster.intersectObject(floretsInstanced);
+        if (hits.length > 0 && hits[0].instanceId !== undefined) {
+          selectedSeedIdx = hits[0].instanceId + 1;
+          const divAngleDeg = Number(document.getElementById("divAngleSlider").value);
+          const diam = Number(document.getElementById("diamSlider").value);
+          const rNorm = Math.sqrt(selectedSeedIdx / Math.max(1, maxDrawN));
+          const rCm = (diam / 2) * rNorm;
+          const thetaDeg = (selectedSeedIdx * divAngleDeg) % 360;
+          const [cw, ccw] = document.getElementById("fibHighlightSelect").value.split(",").map(Number);
+          const spiralHits = [];
+          if (cw > 0 && selectedSeedIdx % cw === 0) spiralHits.push(`CW F=${cw}`);
+          if (ccw > 0 && selectedSeedIdx % ccw === 0) spiralHits.push(`CCW F=${ccw}`);
+          const spiralTxt = spiralHits.length ? spiralHits.join(" & ") : "Interior Seed";
+          document.getElementById("seedInspectorBar").innerHTML =
+            `<strong>Floret n = ${selectedSeedIdx}</strong> &bull; r<sub>n</sub> = ${rCm.toFixed(2)} cm, &theta;<sub>n</sub> = ${thetaDeg.toFixed(1)}&deg; &bull; <span class="text-emerald-700 font-bold">${spiralTxt}</span>`;
+          lastDrawSig = "";
+          updateModel();
+        }
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMouse.x;
+        const dy = e.clientY - prevMouse.y;
+        prevMouse = { x: e.clientX, y: e.clientY };
+        camYaw -= dx * 0.008;
+        camPitch = Math.max(-0.25, Math.min(0.95, camPitch + dy * 0.008));
+      });
+    }
+
+    function makeBeeAbdomenTexture() {
+      const bc = document.createElement("canvas");
+      bc.width = 128; bc.height = 64;
+      const bg = bc.getContext("2d");
+      const bands = ["#1C1917", "#B45309", "#1C1917", "#D97706", "#1C1917", "#B45309", "#1C1917"];
+      const bw = 128 / bands.length;
+      bands.forEach((col, i) => {
+        bg.fillStyle = col;
+        bg.fillRect(i * bw, 0, bw + 1, 64);
+      });
+      return new THREE.CanvasTexture(bc);
+    }
+
+    function makeBeeWingTexture() {
+      const wc = document.createElement("canvas");
+      wc.width = 64; wc.height = 32;
+      const wg = wc.getContext("2d");
+      wg.fillStyle = "rgba(240, 249, 255, 0.55)";
+      wg.beginPath(); wg.ellipse(32, 16, 30, 12, 0, 0, Math.PI * 2); wg.fill();
+      wg.strokeStyle = "rgba(100, 116, 139, 0.55)";
+      wg.lineWidth = 1;
+      wg.stroke();
+      wg.beginPath(); wg.moveTo(4, 16); wg.lineTo(54, 12); wg.moveTo(18, 15); wg.lineTo(42, 22); wg.stroke();
+      return new THREE.CanvasTexture(wc);
+    }
+
+    function rebuildBees(pollPct) {
+      if (!beesGroup) return;
+      while (beesGroup.children.length > 0) beesGroup.remove(beesGroup.children[0]);
+
+      const beeCount = Math.max(2, Math.round(pollPct * 12));
+      const abdMat = new THREE.MeshStandardMaterial({ map: makeBeeAbdomenTexture(), roughness: 0.48 });
+      const thoraxMat = new THREE.MeshStandardMaterial({ color: 0x78350F, roughness: 0.85 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0x1C1917, roughness: 0.35 });
+      const wingMat = new THREE.MeshBasicMaterial({ map: makeBeeWingTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+
+      for (let i = 0; i < beeCount; i++) {
+        const bee = new THREE.Group();
+        // Segmented Abdomen
+        const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), abdMat);
+        abdomen.scale.set(1.65, 0.92, 0.92);
+        abdomen.position.x = -0.048;
+
+        // Fuzzy Ochre Thorax
+        const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.030, 10, 10), thoraxMat);
+        thorax.position.x = 0.012;
+
+        // Dark Head & Antennae
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), headMat);
+        head.position.x = 0.048;
+        const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.025, 4), headMat);
+        antL.position.set(0.062, 0.015, 0.009); antL.rotation.z = -0.6;
+        const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, 0.025, 4), headMat);
+        antR.position.set(0.062, 0.015, -0.009); antR.rotation.z = -0.6;
+
+        // Veined Translucent Wings
+        const wingL = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.036), wingMat);
+        wingL.position.set(0.002, 0.034, 0.028); wingL.rotation.x = 0.55; wingL.rotation.y = -0.25;
+        const wingR = new THREE.Mesh(new THREE.PlaneGeometry(0.082, 0.036), wingMat);
+        wingR.position.set(0.002, 0.034, -0.028); wingR.rotation.x = -0.55; wingR.rotation.y = 0.25;
+
+        bee.add(abdomen, thorax, head, antL, antR, wingL, wingR);
+        bee.userData = {
+          angle: (i / beeCount) * Math.PI * 2,
+          radius: 0.35 + (i % 5) * 0.16,
+          speed: 0.85 + (i % 3) * 0.35,
+          phase: i * 1.3,
+          wingL, wingR
+        };
+        beesGroup.add(bee);
+      }
+    }
+
+    function rebuild3DFlorets(floretCount, fibPairStr, divAngleDeg, pollPct) {
+      if (!floretsGroup) return;
+      while (floretsGroup.children.length > 0) {
+        const ch = floretsGroup.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+        floretsGroup.remove(ch);
+      }
+
+      const [fibCW, fibCCW] = fibPairStr.split(",").map(Number);
+      const drawN = Math.min(floretCount, 680);
+      const maxR = 1.07;
+      const scale = maxR / Math.sqrt(drawN || 1);
+      const seedR = Math.max(0.026, scale * 0.44);
+      const divRad = (divAngleDeg * Math.PI) / 180;
+
+      const seedGeo = new THREE.SphereGeometry(seedR * 0.92, 8, 8);
+      seedGeo.scale(0.82, 0.82, 1.85); // Plump teardrop achene shape
+      const seedMat = new THREE.MeshStandardMaterial({ map: makeStripedSeedTexture(), roughness: 0.52, metalness: 0.04 });
+
+      const inst = new THREE.InstancedMesh(seedGeo, seedMat, drawN);
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+
+      const dummy = new THREE.Object3D();
+      const color = new THREE.Color();
+      const pollinatedCutoff = Math.floor(drawN * pollPct * pollWaveProgress);
+
+      for (let n = 1; n <= drawN; n++) {
+        const r = scale * Math.sqrt(n);
+        const theta = n * divRad;
+        const x = r * Math.cos(theta);
+        const y = r * Math.sin(theta);
+        const domeZ = 0.26 * Math.sqrt(Math.max(0, 1 - (r / 1.14) ** 2));
+
+        dummy.position.set(x, y, domeZ + seedR * 0.45);
+        dummy.lookAt(x * 1.45, y * 1.45, domeZ + 1.2);
+
+        const isCW = fibCW > 0 && (n % fibCW === 0);
+        const isCCW = fibCCW > 0 && (n % fibCCW === 0);
+        const sScale = (isCW || isCCW) ? 1.22 : 1.0;
+        dummy.scale.set(sScale, sScale, (isCW || isCCW) ? 1.35 : 1.0);
+        dummy.updateMatrix();
+        inst.setMatrixAt(n - 1, dummy.matrix);
+
+        if (n === selectedSeedIdx) {
+          color.setHex(0xEC4899); // Selected inspected seed highlight
+        } else if (isCW && isCCW) {
+          color.setHex(0xFFFFFF);
+        } else if (isCW) {
+          color.setHex(0x4ADE80);
+        } else if (isCCW) {
+          color.setHex(0x38BDF8);
+        } else if (n <= Math.floor(drawN * (1 - seedFillRatioGlobal))) {
+          color.setHex(0xC2B29B); // Hollow/unfilled center hull
+        } else if (n <= pollinatedCutoff) {
+          color.setHex(0x3B2313);
+        } else {
+          color.setHex(0xEAB308);
+        }
+        inst.setColorAt(n - 1, color);
+      }
+
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      maxDrawN = drawN;
+      if (isGrowing) inst.count = Math.min(drawN, Math.max(1, Math.floor(growthCount)));
+      floretsInstanced = inst;
+      floretsGroup.add(inst);
+    }
+
+    function resizeThree() {
+      if (!renderer || !camera) return;
+      const c = document.getElementById("threeSunflowerContainer");
+      const w = c.clientWidth, h = c.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+    }
+
+    // =========================================================================
+    // 2. MATH, GOLDEN-ANGLE PACKING PENALTY, MATRIX & SENSITIVITY CHART
+    // =========================================================================
+    let lastDrawSig = "";
+
+    function updateModel() {
+      const diam = Number(document.getElementById("diamSlider").value);
+      const density = Number(document.getElementById("densitySlider").value);
+      const fibPairStr = document.getElementById("fibHighlightSelect").value;
+      const divAngleDeg = Number(document.getElementById("divAngleSlider").value);
+      const sunAngleDeg = Number(document.getElementById("sunAngleSlider").value);
+      const sunHours = Number(document.getElementById("sunHoursSlider").value);
+
+      const rawArea = Number(document.getElementById("areaSlider").value);
+      const landUnit = document.getElementById("landUnitSelect").value;
+      const unitMult = landUnit === "hectares" ? 2.47105 : landUnit === "bigha" ? 0.619 : 1.0;
+      const acres = rawArea * unitMult;
+      const pollPct = Number(document.getElementById("pollSlider").value) / 100;
+      const extractMethod = document.getElementById("extractMethodSelect").value;
+      const baseOilPct = extractMethod === "cold" ? 0.34 : extractMethod === "solvent" ? 0.42 : Number(document.getElementById("oilPctSlider").value) / 100;
+      const plantsPerAcre = Number(document.getElementById("plantsSlider").value);
+      const seedFillRatio = Number(document.getElementById("seedFillSlider").value) / 100;
+      seedFillRatioGlobal = seedFillRatio;
+      const postLossPct = Number(document.getElementById("postLossSlider").value) / 100;
+      const npkPlan = document.getElementById("npkSelect").value;
+      const npkBonus = npkPlan === "boron" ? 1.12 : npkPlan === "std" ? 1.05 : 1.00;
+      const npkCostPerAcre = npkPlan === "boron" ? 5200 : npkPlan === "std" ? 3500 : 0;
+
+      const priceLow = Number(document.getElementById("priceLowInput").value) || 0;
+      const oilPrice = Number(document.getElementById("oilPriceInput").value) || 0;
+      const pricePeak = Number(document.getElementById("pricePeakInput").value) || 0;
+      const seedWeight100g = Number(document.getElementById("seedWeightSlider").value);
+      const moisturePct = Number(document.getElementById("moistureSlider").value);
+      const moistureCutPct = Math.max(0, (moisturePct - 9.0) * 0.015);
+      const costUp = Number(document.getElementById("costUpfrontInput").value) || 0;
+      const costMid = Number(document.getElementById("costMidInput").value) || 0;
+      const costHarv = Number(document.getElementById("costHarvestInput").value) || 0;
+      const baseCostPerAcre = costUp + costMid + costHarv;
+      const cakePrice = Number(document.getElementById("cakePriceInput").value) || 0;
+      const millingFeePerQ = Number(document.getElementById("millingFeeInput").value) || 0;
+
+      // Golden-Angle Packing Efficiency Penalty when diverging from 137.508 deg
+      const angleDiff = Math.abs(divAngleDeg - GOLDEN_DEG);
+      const packEff = Math.max(0.45, Math.exp(-angleDiff * 0.22));
+
+      // Photosynthetic Efficiency (Michaelis-Menten light saturation)
+      const etaRaw = (sunHours / (sunHours + 2.2)) / (10 / (10 + 2.2));
+      const etaPhoto = Math.min(1.08, Math.max(0.45, etaRaw));
+
+      // Update 3D Sun Position & Sky
+      const sunRad = (sunAngleDeg * Math.PI) / 180;
+      if (sunLight && sunSphere) {
+        const sx = Math.sin(sunRad) * 9.5;
+        const sy = Math.cos(sunRad) * 7.5 + 1.5;
+        sunLight.position.set(sx, sy, 6.5);
+        sunLight.intensity = 0.65 + (sunHours / 12) * 0.95;
+        sunSphere.position.set(sx * 1.15, sy * 1.1, -6.0);
+        const skyColor = sunHours < 5.5 ? 0x64748B : sunHours < 8 ? 0x93C5FD : 0xBAE6FD;
+        scene.fog.color.setHex(skyColor);
+      }
+
+      const radius = diam / 2;
+      const areaCm2 = Math.PI * radius * radius;
+      const idealFlorets = Math.round(areaCm2 * density);
+      const effectiveFlorets = Math.round(idealFlorets * packEff);
+
+      const sig = `${idealFlorets}|${fibPairStr}|${divAngleDeg.toFixed(2)}|${pollPct.toFixed(2)}|${seedFillRatio.toFixed(2)}|${pollWaveProgress.toFixed(2)}`;
+      if (sig !== lastDrawSig) {
+        lastDrawSig = sig;
+        rebuild3DFlorets(idealFlorets, fibPairStr, divAngleDeg, pollPct);
+      }
+
+      if (flowerHeadGroup) {
+        const s = 0.72 + ((diam - 10) / 26) * 0.55;
+        flowerHeadGroup.scale.set(s, s, s);
+      }
+
+      // Nearest Fibonacci pair
+      const spiralBase = Math.max(8, Math.round(Math.sqrt(effectiveFlorets) * 0.9));
+      let fibIdx = 1;
+      for (let i = 1; i < FIB_NUMS.length - 1; i++) {
+        if (Math.abs(FIB_NUMS[i] - spiralBase) < Math.abs(FIB_NUMS[fibIdx] - spiralBase)) fibIdx = i;
+      }
+      const fibPair = `(${FIB_NUMS[fibIdx]}, ${FIB_NUMS[fibIdx + 1]})`;
+
+      // Rainfall & Soil Moisture Scaling across Zones A, B, C
+      const rainMm = Number(document.getElementById("rainSlider").value);
+      let zoneMoistureFactor = [1.0, 1.0, 1.0];
+      let rainStatus = "Optimal Zone Moisture";
+      if (rainMm < 450) {
+        const d = (450 - rainMm) / 250;
+        zoneMoistureFactor = [1 - 0.12 * d, 1 - 0.25 * d, 1 - 0.40 * d];
+        rainStatus = "Dry Stress (Edge Zone C Impacted)";
+      } else if (rainMm > 780) {
+        const w = (rainMm - 780) / 220;
+        zoneMoistureFactor = [1 - 0.18 * w, 1 - 0.08 * w, 1.0];
+        rainStatus = "High Moisture (Lowland Zone A Excess)";
+      }
+      document.getElementById("rainLabel").textContent = `${rainMm} mm (${rainStatus})`;
+      if (groundMesh) {
+        if (rainMm < 450) groundMesh.material.color.setHex(0xD4B483); // Dry drought tan soil
+        else if (rainMm > 780) groundMesh.material.color.setHex(0x6E8F64); // Deep wet soil
+        else groundMesh.material.color.setHex(0xFFFFFF); // Lush natural meadow
+      }
+      if (fieldGroup) {
+        const fScale = 0.8 + ((diam - 10) / 26) * 0.45;
+        fieldGroup.children.forEach(ch => {
+          if (ch.userData && ch.userData.head) ch.userData.head.scale.setScalar(fScale);
+        });
+      }
+
+      // Matrix M * y (moisture-scaled plant productivity per zone)
+      const totalPlants = acres * plantsPerAcre;
+      const zoneWeights = [0.35, 0.40, 0.25];
+      const sizeSplit = [0.20, 0.60, 0.20];
+      const sizeMult = [0.75, 1.00, 1.25];
+
+      const seedMassKgBase = (seedWeight100g / 100) / 1000;
+      const sowingMult = Number(document.getElementById("sowingSelect").value) || 1.0;
+      const pestMult = Number(document.getElementById("pestSelect").value) || 1.0;
+      const salinityMult = Number(document.getElementById("salinitySelect").value) || 1.0;
+      const agroStressMult = sowingMult * pestMult * salinityMult;
+      const effectiveSeedMassKg = seedMassKgBase * etaPhoto * seedFillRatio * npkBonus * agroStressMult * (1 - postLossPct);
+      const effectiveOilPct = Math.min(0.55, baseOilPct * (0.85 + 0.15 * etaPhoto));
+      const oilLitersPerSeed = (effectiveSeedMassKg * effectiveOilPct) / 0.92;
+
+      const M = zoneWeights.map((zw, zi) => sizeSplit.map(ss => Math.round(totalPlants * zw * ss * zoneMoistureFactor[zi])));
+      const y = sizeMult.map(m => effectiveFlorets * m * pollPct * oilLitersPerSeed);
+
+      let totalOilL = 0;
+      const zoneOil = M.map(row => {
+        const liters = row.reduce((acc, count, j) => acc + count * y[j], 0);
+        totalOilL += liters;
+        return liters;
+      });
+
+      const totalSeeds = Math.round(totalPlants * effectiveFlorets * pollPct * seedFillRatio);
+      const marketableSeedKg = (totalOilL * 0.92) / Math.max(0.1, effectiveOilPct);
+      const oilcakeKg = marketableSeedKg * (1 - effectiveOilPct) * 0.92;
+      const oilcakeRevenue = oilcakeKg * cakePrice;
+      const millingCost = (marketableSeedKg / 100) * millingFeePerQ;
+
+      const totalCost = acres * (baseCostPerAcre + npkCostPerAcre) + millingCost;
+      const effectiveOilPrice = oilPrice * (1 - moistureCutPct);
+      const revenue = totalOilL * effectiveOilPrice + oilcakeRevenue;
+      const netProfit = revenue - totalCost;
+
+      document.getElementById("seedWeightLabel").textContent = `${seedWeight100g.toFixed(1)} g (${Math.round(seedWeight100g * 10)} g / 1000)`;
+      document.getElementById("moistureLabel").textContent = `${moisturePct.toFixed(1)}% (${(moistureCutPct * 100).toFixed(1)}% Mandi Cut)`;
+      const workingCapBeforeHarvest = Math.round(acres * (costUp + costMid + npkCostPerAcre));
+      document.getElementById("cashflowSummary").innerHTML =
+        `<strong>Working Capital Needed Before Harvest:</strong> ₹${workingCapBeforeHarvest.toLocaleString("en-IN")} (Upfront + Mid-Season + NPK) &bull; Harvest + Milling: ₹${Math.round(acres * costHarv + millingCost).toLocaleString("en-IN")}`;
+
+      const breakEvenOilPrice = totalOilL > 0 ? Math.max(0, (totalCost - oilcakeRevenue) / totalOilL) : 0;
+      document.getElementById("seedFillLabel").textContent = `${Math.round(seedFillRatio * 100)}%`;
+      document.getElementById("postLossLabel").textContent = `${Math.round(postLossPct * 100)}%`;
+      document.getElementById("breakEvenBadge").textContent = `Break-Even: ₹${breakEvenOilPrice.toFixed(1)}/L`;
+
+      const scenarios = [
+        { label: "Low Mandi", price: priceLow },
+        { label: "MSP / Base", price: oilPrice },
+        { label: "Peak Mandi", price: pricePeak }
+      ];
+      document.getElementById("scenarioMatrixDisplay").innerHTML = scenarios.map(sc => {
+        const scProfit = totalOilL * sc.price + oilcakeRevenue - totalCost;
+        const pos = scProfit >= 0;
+        return `<div class="p-2.5 rounded-xl border ${pos ? 'bg-emerald-50/80 border-emerald-200' : 'bg-rose-50/80 border-rose-200'}">
+          <div class="text-[11px] font-semibold text-[#646E68]">${sc.label} (&#8377;${sc.price})</div>
+          <div class="text-sm font-bold mono ${pos ? 'text-emerald-800' : 'text-rose-700'}">${pos ? '₹' : '-₹'}${Math.abs(Math.round(scProfit)).toLocaleString("en-IN")}</div>
+        </div>`;
+      }).join("");
+      document.getElementById("byProductNote").innerHTML = `<strong>Marketable Seed:</strong> ${(marketableSeedKg / 100).toFixed(1)} q &bull; <strong>Oilcake By-Product:</strong> ${Math.round(oilcakeKg).toLocaleString("en-IN")} kg (+&#8377;${Math.round(oilcakeRevenue).toLocaleString("en-IN")}) &bull; <strong>Milling Fee:</strong> &#8377;${Math.round(millingCost).toLocaleString("en-IN")}`;
+
+      // Live Math Proof Box
+      document.getElementById("liveMathProofBox").innerHTML =
+        `<div><strong>&eta;<sub>photo</sub>:</strong> (${sunHours.toFixed(1)} / (${sunHours.toFixed(1)}+2.2)) / (10/12.2) = <span class="text-amber-700 font-bold">${etaPhoto.toFixed(3)}</span></div>` +
+        `<div><strong>Zone A (M<sub>1</sub>&middot;y):</strong> (${M[0][0]}&times;${y[0].toFixed(3)}) + (${M[0][1]}&times;${y[1].toFixed(3)}) + (${M[0][2]}&times;${y[2].toFixed(3)}) = <span class="text-emerald-700 font-bold">${zoneOil[0].toFixed(1)} L</span></div>` +
+        `<div><strong>Agronomic Stress Multiplier:</strong> ${sowingMult.toFixed(2)} (Sow) &times; ${pestMult.toFixed(2)} (Pest) &times; ${salinityMult.toFixed(2)} (Salt) = <span class="text-sky-700 font-bold">${(agroStressMult * 100).toFixed(0)}%</span></div>`;
+
+      // Raw Seed Sale vs. Oil Extraction Comparison
+      const rawSeedPricePerQ = Number(document.getElementById("rawSeedPriceInput").value) || 6600;
+      const quintals = marketableSeedKg / 100;
+      const rawRevenue = quintals * rawSeedPricePerQ * (1 - moistureCutPct);
+      const rawCost = acres * (baseCostPerAcre + npkCostPerAcre);
+      const rawProfit = rawRevenue - rawCost;
+      const diff = netProfit - rawProfit;
+      const oilWins = diff >= 0;
+      document.getElementById("rawVsOilComparison").innerHTML = `
+        <div class="p-3 rounded-xl border ${!oilWins ? 'bg-emerald-50/80 border-emerald-300' : 'bg-[#FAF8F2] border-[#E3DDD0]'}">
+          <div class="font-bold text-[#646E68]">Sell Raw Seed at Mandi</div>
+          <div class="text-base font-bold mono mt-0.5">${rawProfit >= 0 ? '₹' : '-₹'}${Math.abs(Math.round(rawProfit)).toLocaleString("en-IN")}</div>
+          <div class="text-[11px] text-[#646E68]">${quintals.toFixed(1)} q &times; ₹${rawSeedPricePerQ}/q (no milling fee)</div>
+        </div>
+        <div class="p-3 rounded-xl border ${oilWins ? 'bg-emerald-50/80 border-emerald-300' : 'bg-[#FAF8F2] border-[#E3DDD0]'}">
+          <div class="font-bold text-[#646E68]">Press Oil + Sell Oilcake</div>
+          <div class="text-base font-bold mono mt-0.5">${netProfit >= 0 ? '₹' : '-₹'}${Math.abs(Math.round(netProfit)).toLocaleString("en-IN")}</div>
+          <div class="text-[11px] font-semibold ${oilWins ? 'text-emerald-700' : 'text-amber-700'}">${oilWins ? `+₹${Math.round(diff).toLocaleString("en-IN")} better than raw` : `Raw seed beats oil by ₹${Math.round(-diff).toLocaleString("en-IN")}`}</div>
+        </div>`;
+
+      // Update Labels & KPIs
+      document.getElementById("divAngleLabel").textContent = angleDiff < 0.06
+        ? `${divAngleDeg.toFixed(3)}° (Golden Optimal)`
+        : `${divAngleDeg.toFixed(2)}° (-${Math.round((1 - packEff) * 100)}% Space)`;
+      document.getElementById("sunAngleLabel").textContent = `${sunAngleDeg}°`;
+      document.getElementById("sunHoursLabel").textContent = `${sunHours.toFixed(1)} hrs`;
+      document.getElementById("diamLabel").textContent = `${diam} cm`;
+      document.getElementById("densityLabel").innerHTML = `${density.toFixed(1)} /cm&sup2;`;
+      document.getElementById("areaLabel").textContent = `${rawArea.toFixed(1)} ${landUnit} (${acres.toFixed(1)} ac)`;
+      document.getElementById("pollLabel").innerHTML = `${Math.round(pollPct * 100)}% &plusmn; 5%`;
+      document.getElementById("oilPctLabel").textContent = `${Math.round(baseOilPct * 100)}%`;
+      document.getElementById("plantsLabel").textContent = plantsPerAcre.toLocaleString("en-IN");
+      document.getElementById("hud3D").textContent = `θ=${divAngleDeg.toFixed(2)}° • Pack:${Math.round(packEff * 100)}% • Bees:${beesGroup ? beesGroup.children.length : 0}`;
+
+      document.getElementById("kpiFlorets").textContent = effectiveFlorets.toLocaleString("en-IN");
+      document.getElementById("kpiPackEff").textContent = `${Math.round(packEff * 100)}%`;
+      document.getElementById("kpiPhoto").textContent = `${Math.round(etaPhoto * 100)}%`;
+      document.getElementById("kpiQuintals").textContent = `${(marketableSeedKg / 100).toFixed(1)} q`;
+      document.getElementById("kpiSeeds").textContent = `${totalSeeds.toLocaleString("en-IN")} seeds`;
+      document.getElementById("kpiOil").textContent = `${Math.round(totalOilL).toLocaleString("en-IN")} L`;
+      document.getElementById("fibPairBadge").textContent = `Natural Pair: ${fibPair}`;
+      const profitEl = document.getElementById("kpiProfit");
+      profitEl.textContent = `${netProfit >= 0 ? "₹" : "-₹"}${Math.abs(Math.round(netProfit)).toLocaleString("en-IN")}`;
+      profitEl.className = `text-lg sm:text-xl font-bold mono ${netProfit >= 0 ? "text-[#23472A]" : "text-rose-700"}`;
+
+      // Render Matrix M * y
+      const zoneNames = ["Zone A (Full Sun)", "Zone B (Mid)", "Zone C (Shade)"];
+      let mHtml = `<table class="w-full text-left border-collapse"><thead><tr class="text-[#646E68] border-b border-[#E3DDD0]"><th class="py-1 pr-2 font-sans">Zone</th><th class="py-1 px-2 text-right">Small</th><th class="py-1 px-2 text-right">Med</th><th class="py-1 px-2 text-right">Large</th><th class="py-1 pl-2 text-right text-[#D99B26]">Oil (M&middot;y)</th></tr></thead><tbody>`;
+      M.forEach((row, i) => {
+        mHtml += `<tr class="border-b border-[#EFECE4] last:border-0"><td class="py-1.5 pr-2 font-sans font-semibold">${zoneNames[i]}</td><td class="py-1.5 px-2 text-right">${row[0].toLocaleString("en-IN")}</td><td class="py-1.5 px-2 text-right">${row[1].toLocaleString("en-IN")}</td><td class="py-1.5 px-2 text-right">${row[2].toLocaleString("en-IN")}</td><td class="py-1.5 pl-2 text-right font-bold text-[#4D6B53]">${Math.round(zoneOil[i]).toLocaleString("en-IN")} L</td></tr>`;
+      });
+      mHtml += `</tbody></table>`;
+      document.getElementById("matrixDisplay").innerHTML = mHtml;
+
+      document.getElementById("rangeSummary").innerHTML = `<strong>Yield (&plusmn;5%):</strong> ${Math.round(totalOilL * 0.95).toLocaleString("en-IN")} &ndash; ${Math.round(totalOilL * 1.05).toLocaleString("en-IN")} L &bull; Revenue: <strong>&#8377;${Math.round(revenue).toLocaleString("en-IN")}</strong> &minus; Cost: <strong>&#8377;${Math.round(totalCost).toLocaleString("en-IN")}</strong>`;
+
+      updateSensitivityChart(effectiveFlorets, totalPlants, pollPct, baseOilPct, oilPrice, totalCost, sunHours);
+    }
+
+    function updateSensitivityChart(effectiveFlorets, totalPlants, pollPct, baseOilPct, oilPrice, totalCost, currentHours) {
+      const hoursList = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      const profits = hoursList.map(h => {
+        const eta = Math.min(1.08, Math.max(0.45, (h / (h + 2.2)) / (10 / 12.2)));
+        const seedKg = 0.000055 * eta;
+        const oilPct = Math.min(0.55, baseOilPct * (0.85 + 0.15 * eta));
+        const oilL = totalPlants * effectiveFlorets * pollPct * ((seedKg * oilPct) / 0.92);
+        return Math.round(oilL * oilPrice - totalCost);
+      });
+
+      const pointRadii = hoursList.map(h => Math.abs(h - currentHours) < 0.6 ? 6 : 3);
+      const pointColors = hoursList.map(h => Math.abs(h - currentHours) < 0.6 ? "#D99B26" : "#4D6B53");
+
+      if (!sensitivityChart) {
+        const ctx = document.getElementById("sensitivityChart").getContext("2d");
+        sensitivityChart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: hoursList.map(h => `${h}h`),
+            datasets: [{
+              label: "Net Profit (₹)",
+              data: profits,
+              borderColor: "#4D6B53",
+              backgroundColor: "rgba(77, 107, 83, 0.12)",
+              fill: true,
+              tension: 0.35,
+              pointRadius: pointRadii,
+              pointBackgroundColor: pointColors
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { ticks: { callback: v => "₹" + (v / 1000).toFixed(0) + "k" } }
+            }
+          }
+        });
+      } else {
+        sensitivityChart.data.datasets[0].data = profits;
+        sensitivityChart.data.datasets[0].pointRadius = pointRadii;
+        sensitivityChart.data.datasets[0].pointBackgroundColor = pointColors;
+        sensitivityChart.update("none");
+      }
+    }
+
+    function exportCSV() {
+      const diam = document.getElementById("diamSlider").value;
+      const div = document.getElementById("divAngleSlider").value;
+      const sun = document.getElementById("sunHoursSlider").value;
+      const lines = [
+        "SunMatrix 3D - Fibonacci & Agricultural Matrix Report",
+        `FlowerDiameter_cm,${diam}`,
+        `DivergenceAngle_deg,${div}`,
+        `SunlightHours,${sun}`,
+        `EffectiveFlorets,${document.getElementById("kpiFlorets").textContent.replace(/,/g, "")}`,
+        `PackingEfficiency,${document.getElementById("kpiPackEff").textContent}`,
+        `PhotosynthesisFactor,${document.getElementById("kpiPhoto").textContent}`,
+        `EstimatedSeeds,${document.getElementById("kpiSeeds").textContent.replace(/,/g, "")}`,
+        `EstimatedOil_L,${document.getElementById("kpiOil").textContent.replace(/,/g, "")}`,
+        `NetProfit_INR,${document.getElementById("kpiProfit").textContent.replace(/,/g, "")}`
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sunmatrix_fibonacci_report.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function animate3D(now) {
+      if (camera) {
+        camDist += (targetCamDist - camDist) * 0.1;
+        const lookY = viewMode === "field" ? -0.5 : isCapitulumZoom ? 0.65 : 0.35;
+        camera.position.set(
+          Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+          Math.sin(camPitch) * camDist + (viewMode === "field" ? 1.8 : isCapitulumZoom ? 0.65 : 0.5),
+          Math.cos(camYaw) * Math.cos(camPitch) * camDist
+        );
+        camera.lookAt(0, lookY, 0);
+      }
+
+      const sunAngleDeg = Number(document.getElementById("sunAngleSlider").value);
+      const targetY = autoSunTrack ? (sunAngleDeg * Math.PI) / 180 * 0.65 : 0;
+
+      if (flowerHeadGroup && viewMode === "single") {
+        flowerHeadGroup.rotation.y += (targetY + Math.sin(now * 0.0014) * 0.03 - flowerHeadGroup.rotation.y) * 0.08;
+        flowerHeadGroup.rotation.x = -0.18 + Math.cos(now * 0.0011) * 0.02;
+      }
+
+      // Animate Bee Pollination Swarm
+      if (beesGroup && viewMode === "single") {
+        const tSec = now * 0.001;
+        beesGroup.children.forEach(bee => {
+          const u = bee.userData;
+          const a = u.angle + tSec * u.speed;
+          const r = u.radius;
+          bee.position.set(
+            Math.cos(a) * r,
+            0.65 + Math.sin(a * 1.7 + u.phase) * r * 0.65,
+            0.48 + Math.sin(tSec * 3 + u.phase) * 0.14
+          );
+          bee.rotation.y = -a;
+          const flap = Math.sin(now * 0.06 + u.phase) * 0.55;
+          u.wingL.rotation.x = 0.6 + flap;
+          u.wingR.rotation.x = -0.6 - flap;
+        });
+      }
+
+      // Animate Time-Lapse Capitulum Growth (n = 1 -> maxDrawN)
+      if (isGrowing && floretsInstanced) {
+        growthCount += Math.max(2, maxDrawN / 110);
+        if (growthCount >= maxDrawN) {
+          growthCount = maxDrawN;
+          isGrowing = false;
+        }
+        floretsInstanced.count = Math.floor(growthCount);
+      }
+
+      // Animate Swarm Pollination Wave
+      if (pollWaveProgress < 1.0) {
+        pollWaveProgress = Math.min(1.0, pollWaveProgress + 0.025);
+        updateModel();
+      }
+
+      // Animate Moving Clouds in Field View
+      if (cloudGroup && viewMode === "field") {
+        cloudGroup.children.forEach((cl, i) => {
+          cl.position.x += 0.012 + i * 0.003;
+          if (cl.position.x > 9) cl.position.x = -9;
+        });
+      }
+
+      if (renderer && scene && camera) renderer.render(scene, camera);
+      requestAnimationFrame(animate3D);
+    }
+
+    window.addEventListener("load", () => {
+      initThreeScene();
+      rebuildBees(0.78);
+
+      document.getElementById("viewSingleBtn").addEventListener("click", () => {
+        viewMode = "single";
+        singlePlantGroup.visible = true;
+        fieldGroup.visible = false;
+        targetCamDist = isCapitulumZoom ? 2.85 : 5.2;
+        document.getElementById("viewSingleBtn").className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1E2622] text-white cursor-pointer transition";
+        document.getElementById("viewFieldBtn").className = "px-2.5 py-1 rounded-lg text-xs font-semibold text-[#646E68] cursor-pointer transition";
+      });
+
+      document.getElementById("viewFieldBtn").addEventListener("click", () => {
+        viewMode = "field";
+        singlePlantGroup.visible = false;
+        fieldGroup.visible = true;
+        targetCamDist = 11.5;
+        camPitch = 0.52;
+        document.getElementById("viewFieldBtn").className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1E2622] text-white cursor-pointer transition";
+        document.getElementById("viewSingleBtn").className = "px-2.5 py-1 rounded-lg text-xs font-semibold text-[#646E68] cursor-pointer transition";
+      });
+
+      document.getElementById("sunAnglePreset").addEventListener("change", (e) => {
+        if (viewMode === "field") document.getElementById("viewSingleBtn").click();
+        const preset = e.target.value;
+        isCapitulumZoom = preset === "zoom";
+        if (preset === "front") { camYaw = 0.0; camPitch = 0.05; targetCamDist = 5.0; }
+        else if (preset === "angle45") { camYaw = 0.45; camPitch = 0.28; targetCamDist = 5.2; }
+        else if (preset === "top") { camYaw = 0.0; camPitch = 0.92; targetCamDist = 5.2; }
+        else if (preset === "side") { camYaw = 1.35; camPitch = 0.12; targetCamDist = 5.0; }
+        else if (preset === "zoom") { camYaw = 0.08; camPitch = 0.06; targetCamDist = 2.75; }
+      });
+
+      let isSunFullscreen = false;
+      function setSunFullscreen(full) {
+        isSunFullscreen = full;
+        const card = document.getElementById("sunflowerCard");
+        const btn = document.getElementById("fullscreenSunBtn");
+        card.classList.toggle("sun-fullscreen", full);
+        btn.innerHTML = full ? "&#x2715; Normal View" : "&#x26F6; Full Screen";
+        if (full) { try { if (card.requestFullscreen && !document.fullscreenElement) card.requestFullscreen().catch(() => {}); } catch (_) {} }
+        else { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (_) {} }
+        setTimeout(resizeThree, 60);
+      }
+      document.getElementById("fullscreenSunBtn").addEventListener("click", () => setSunFullscreen(!isSunFullscreen));
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Escape" && isSunFullscreen) setSunFullscreen(false);
+      });
+
+      document.getElementById("zoomInBtn").addEventListener("click", () => {
+        targetCamDist = Math.max(1.8, targetCamDist - 0.85);
+      });
+      document.getElementById("zoomOutBtn").addEventListener("click", () => {
+        targetCamDist = Math.min(16.0, targetCamDist + 0.85);
+      });
+
+      document.getElementById("autoSunBtn").addEventListener("click", (e) => {
+        autoSunTrack = !autoSunTrack;
+        e.target.textContent = autoSunTrack ? "Sun-Track: On" : "Sun-Track: Off";
+      });
+
+      document.getElementById("snapGoldenBtn").addEventListener("click", () => {
+        document.getElementById("divAngleSlider").value = GOLDEN_DEG;
+        updateModel();
+      });
+
+      document.getElementById("growBtn").addEventListener("click", () => {
+        if (viewMode === "field") document.getElementById("viewSingleBtn").click();
+        isGrowing = true;
+        growthCount = 1;
+        if (floretsInstanced) floretsInstanced.count = 1;
+      });
+
+      document.getElementById("swarmBtn").addEventListener("click", () => {
+        if (viewMode === "field") document.getElementById("viewSingleBtn").click();
+        pollWaveProgress = 0.05;
+        updateModel();
+      });
+
+      document.getElementById("pollSlider").addEventListener("input", () => {
+        rebuildBees(Number(document.getElementById("pollSlider").value) / 100);
+      });
+
+      let kisanMode = false;
+      const I18N = {
+        en: { mainTitle: "SunMatrix 3D: Fibonacci Capitulum & Farm Oil Lab", kpiFlorets: "Effective Florets (N)", kpiPack: "Packing Efficiency", kpiPhoto: "Photosynthesis (η)", yieldLbl: "Seed Yield (Quintals)", kpiOil: "Est. Sunflower Oil", kpiProfit: "Est. Net Profit", sec1: "1. 3D Capitulum, Bee Swarm & Field View", sec2: "2. Hybrid, Region & Field Inputs", kisanSec2: "2. Kisan Seed, Weather & Field Card", sec3: "3. Zone × Size Matrix (M · y)", secCompare: "3B. Raw Seed Mandi Sale vs. Oil Extraction", sec4: "4. Price Volatility Vector & Break-Even Risk", lblArea: "Farm Area", lblPoll: "Bee Pollination Success (%)", lblOilPct: "Base Oil Extraction (%)", lblPlants: "Plants / Acre", lblRain: "Seasonal Rainfall & Soil Moisture (mm)", lblSeedFill: "Seed-Fill Ratio (vs. Hollow Center)", lblPostLoss: "Post-Harvest & Bird Loss (%)" },
+        hi: { mainTitle: "सनमैट्रिक्स 3D: सूरजमुखी बीज और लाभ कैलकुलेटर", kpiFlorets: "फूल के बीज (N)", kpiPack: "पैकिंग दक्षता", kpiPhoto: "धूप प्रभाव (η)", yieldLbl: "बीज उपज (क्विंटल)", kpiOil: "अनुमानित तेल (लीटर)", kpiProfit: "शुद्ध किसान लाभ", sec1: "1. 3D सूरजमुखी, मधुमक्खी और खेत दृश्य", sec2: "2. बीज किस्म, मौसम और खेत विवरण", kisanSec2: "2. किसान बीज, मौसम और खेत सारांश", sec3: "3. खेत क्षेत्र × आकार तालिका", sec4: "4. मंडी भाव और लाभ-हानि जोखिम", secCompare: "3B. कच्चा बीज बनाम तेल पेराई तुलना", lblArea: "खेत क्षेत्रफल", lblPoll: "परागण सफलता (%)", lblOilPct: "तेल प्रतिशत (%)", lblPlants: "पौधे / एकड़", lblRain: "वर्षा और मिट्टी नमी (mm)", lblSeedFill: "दाना भराव (%)", lblPostLoss: "कटाई नुकसान (%)" },
+        pa: { mainTitle: "ਸਨਮੈਟ੍ਰਿਕਸ 3D: ਸੂਰਜਮੁਖੀ ਬੀਜ ਅਤੇ ਮੁਨਾਫ਼ਾ ਕੈਲਕੁਲੇਟਰ", kpiFlorets: "ਫੁੱਲ ਦੇ ਬੀਜ (N)", kpiPack: "ਪੈਕਿੰਗ ਸਮਰੱਥਾ", kpiPhoto: "ਧੁੱਪ ਪ੍ਰਭਾਵ (η)", yieldLbl: "ਬੀਜ ਝਾੜ (ਕੁਇੰਟਲ)", kpiOil: "ਅੰਦਾਜ਼ਨ ਤੇਲ (ਲੀਟਰ)", kpiProfit: "ਕਿਸਾਨ ਸ਼ੁੱਧ ਮੁਨਾਫ਼ਾ", sec1: "1. 3D ਸੂਰਜਮੁਖੀ, ਮਧੂ-ਮੱਖੀਆਂ ਅਤੇ ਖੇਤ", sec2: "2. ਬੀਜ ਕਿਸਮ, ਮੌਸਮ ਅਤੇ ਖੇਤ ਵੇਰਵਾ", kisanSec2: "2. ਕਿਸਾਨ ਬੀਜ, ਮੌਸਮ ਅਤੇ ਖੇਤ ਕਾਰਡ", sec3: "3. ਖੇਤ ਜ਼ੋਨ × ਆਕਾਰ ਸਾਰਣੀ", sec4: "4. ਮੰਡੀ ਭਾਅ ਅਤੇ ਜੋਖਮ ਵਿਸ਼ਲੇਸ਼ਣ", secCompare: "3B. ਕੱਚਾ ਬੀਜ ਬਨਾਮ ਤੇਲ ਤੁਲਨਾ", lblArea: "ਖੇਤ ਰਕਬਾ", lblPoll: "ਪਰਾਗਣ ਸਫਲਤਾ (%)", lblOilPct: "ਤੇਲ ਪ੍ਰਤੀਸ਼ਤ (%)", lblPlants: "ਬੂਟੇ / ਏਕੜ", lblRain: "ਮੀਂਹ ਅਤੇ ਨਮੀ (mm)", lblSeedFill: "ਦਾਣਾ ਭਰਾਈ (%)", lblPostLoss: "ਕਟਾਈ ਨੁਕਸਾਨ (%)" },
+        mr: { mainTitle: "सनमॅट्रिक्स 3D: सूर्यफूल बियाणे आणि नफा कॅल्क्युलेटर", kpiFlorets: "फुलातील बिया (N)", kpiPack: "पॅकिंग कार्यक्षमता", kpiPhoto: "सूर्यप्रकाश प्रभाव (η)", yieldLbl: "बियाणे उत्पादन (क्विंटल)", kpiOil: "अंदाजित तेल (लिटर)", kpiProfit: "निव्वळ शेतकरी नफा", sec1: "1. 3D सूर्यफूल आणि शेत दृश्य", sec2: "2. बियाणे जात, हवामान आणि शेत", kisanSec2: "2. किसान सारांश कार्ड", sec3: "3. शेत विभाग × आकार तक्ता", sec4: "4. बाजारभाव आणि नफा-तोटा जोखीम" },
+        te: { mainTitle: "సన్‌మ్యాట్రిక్స్ 3D: పొద్దుతిరుగుడు విత్తన & లాభ గణన", kpiFlorets: "పువ్వు విత్తనాలు (N)", kpiPack: "ప్యాకింగ్ సామర్థ్యం", kpiPhoto: "సూర్యరశ్మి ప్రభావం (η)", yieldLbl: "విత్తన దిగుబడి (క్వింటాళ్లు)", kpiOil: "అంచనా నూనె (లీటర్లు)", kpiProfit: "నికర రైతు లాభం", sec1: "1. 3D పొద్దుతిరుగుడు & పొలం", sec2: "2. విత్తన రకం, వాతావరణం & పొలం", kisanSec2: "2. రైతు సారాంశ కార్డు", sec3: "3. పొలం జోన్ × పరిమాణ పట్టిక", sec4: "4. మార్కెట్ ధర & లాభ-నష్ట అంచనా" },
+        ta: { mainTitle: "சன்மேட்ரிக்ஸ் 3D: சூரியகாந்தி விதை & லாப கணிப்பான்", kpiFlorets: "பூ விதைகள் (N)", kpiPack: "அமைப்பு திறன்", kpiPhoto: "சூரிய ஒளி திறன் (η)", yieldLbl: "விதை மகசூல் (குவிண்டால்)", kpiOil: "எண்ணெய் அளவு (லிட்டர்)", kpiProfit: "நிகர விவசாயி லாபம்", sec1: "1. 3D சூரியகாந்தி & வயல் காட்சி", sec2: "2. விதை வகை, வானிலை & நிலம்", kisanSec2: "2. விவசாயி சுருக்க அட்டை", sec3: "3. நில மண்டலம் × அளவு அட்டவணை", sec4: "4. சந்தை விலை & நஷ்ட ஆபத்து" },
+        kn: { mainTitle: "ಸನ್‌ಮ್ಯಾಟ್ರಿಕ್ಸ್ 3D: ಸೂರ್ಯಕಾಂತಿ ಬೀಜ ಮತ್ತು ಲಾಭ ಗಣಕ", kpiFlorets: "ಹೂವಿನ ಬೀಜಗಳು (N)", kpiPack: "ಜೋಡಣೆ ದಕ್ಷತೆ", kpiPhoto: "ಸೂರ್ಯನ ಬೆಳಕು (η)", yieldLbl: "ಬೀಜ ಇಳುವರಿ (ಕ್ವಿಂಟಾಲ್)", kpiOil: "ಅಂದಾಜು ಎಣ್ಣೆ (ಲೀಟರ್)", kpiProfit: "ನಿವ್ವಳ ರೈತ ಲಾಭ", sec1: "1. 3D ಸೂರ್ಯಕಾಂತಿ ಮತ್ತು ಹೊಲ", sec2: "2. ಬೀಜ ತಳಿ, ಹವಾಮಾನ ಮತ್ತು ಜಮೀನು", kisanSec2: "2. ರೈತ ಸಾರಾಂಶ ಕಾರ್ಡ್", sec3: "3. ವಲಯ × ಗಾತ್ರ ಕೋಷ್ಟಕ", sec4: "4. ಮಾರುಕಟ್ಟೆ ಬೆಲೆ ಮತ್ತು ಅಪಾಯ" },
+        gu: { mainTitle: "સનમેટ્રિક્સ 3D: સૂર્યમુખી બીજ અને નફો કેલ્ક્યુલેટર", kpiFlorets: "ફૂલના બીજ (N)", kpiPack: "પેકિંગ ક્ષમતા", kpiPhoto: "સૂર્યપ્રકાશ અસર (η)", yieldLbl: "બીજ ઉત્પાદન (ક્વિન્ટલ)", kpiOil: "અંદાજિત તેલ (લિટર)", kpiProfit: "ચોખ્ખો ખેડૂત નફો", sec1: "1. 3D સૂર્યમુખી અને ખેતર દ્રશ્ય", sec2: "2. બીજ જાત, હવામાન અને જમીન", kisanSec2: "2. ખેડૂત સારાંશ કાર્ડ", sec3: "3. ખેતર ઝોન × કદ કોષ્ટಕ", sec4: "4. બજાર ભાવ અને નફા-નુકસાન જોખમ" },
+        bn: { mainTitle: "সানম্যাট্রিক্স 3D: সূর্যমুখী বীজ ও লাভ ক্যালকুলেটর", kpiFlorets: "ফুলের বীজ (N)", kpiPack: "প্যাকিং দক্ষতা", kpiPhoto: "সূর্যালোক প্রভাব (η)", yieldLbl: "বীজ ফলন (কুইন্টাল)", kpiOil: "আনুমানিক তেল (লিটার)", kpiProfit: "নিট কৃষক লাভ", sec1: "1. 3D সূর্যমুখী ও মাঠের দৃশ্য", sec2: "2. বীজের জাত, আবহাওয়া ও জমি", kisanSec2: "2. কৃষক সারাংশ কার্ড", sec3: "3. মাঠের অঞ্চল × আকার ছক", sec4: "4. বাজার দর ও লাভ-ক্ষতির ঝুঁকি" }
+      };
+
+      function applyLanguageAndKisanMode() {
+        const lang = document.getElementById("langSelect").value;
+        const t = I18N[lang] || I18N.en;
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+          const key = el.getAttribute("data-i18n");
+          if (t[key]) el.textContent = t[key];
+        });
+        document.getElementById("lblKpiYield").textContent = t.yieldLbl;
+        document.getElementById("sec2Title").textContent = kisanMode ? t.kisanSec2 : t.sec2;
+        document.getElementById("divAngleSlider").closest("div").classList.toggle("hidden", kisanMode);
+        document.getElementById("fibHighlightSelect").closest("div").classList.toggle("hidden", kisanMode);
+      }
+
+      // Non-Repeating Horizontal Weather & Mandi News Ticker
+      const NEWS_HEADLINES = [
+        "Advisory: Optimal 8–10 hrs daily sunlight boosts sunflower seed oil content by up to 12%",
+        "Mandi Guide: Keep harvest seed moisture below 9% to avoid 1.5%/pt mandi moisture cuts",
+        "Pollination Tip: Honeybees are most active 8 AM–11 AM; avoid spraying during morning bloom",
+        "Agronomy Note: Boron foliar spray at bud stage reduces hollow center hulls significantly",
+        "Market Watch: Cold-pressed sunflower oil commands a 20–30% retail premium over refined oil",
+        "Soil Health: Deep-rooted sunflowers thrive in well-drained loamy soils with 550–650 mm moisture"
+      ];
+      let newsDeck = [], newsLast = -1, newsX = 0, newsPaused = false;
+      function popNewsHeadline() {
+        if (newsDeck.length === 0) {
+          newsDeck = NEWS_HEADLINES.map((_, i) => i);
+          for (let i = newsDeck.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [newsDeck[i], newsDeck[j]] = [newsDeck[j], newsDeck[i]];
+          }
+          if (newsDeck.length > 1 && newsDeck[newsDeck.length - 1] === newsLast) {
+            [newsDeck[0], newsDeck[newsDeck.length - 1]] = [newsDeck[newsDeck.length - 1], newsDeck[0]];
+          }
+        }
+        const idx = newsDeck.pop(); newsLast = idx;
+        return NEWS_HEADLINES[idx];
+      }
+      (function initNewsTicker() {
+        const track = document.getElementById("newsTickerTrack");
+        const addItem = () => {
+          const s = document.createElement("span");
+          s.className = "ticker-item";
+          s.innerHTML = `${popNewsHeadline()} <span class="ml-10 text-amber-400/45">&bull;</span>`;
+          track.appendChild(s);
+        };
+        for (let i = 0; i < 4; i++) addItem();
+        const bar = document.getElementById("newsTickerBar");
+        bar.addEventListener("mouseenter", () => { newsPaused = true; });
+        bar.addEventListener("mouseleave", () => { newsPaused = false; });
+        function step() {
+          if (!newsPaused) {
+            newsX -= 0.7;
+            const first = track.firstElementChild;
+            if (first) {
+              const w = first.getBoundingClientRect().width;
+              if (w > 0 && -newsX >= w) { newsX += w; track.removeChild(first); addItem(); }
+            }
+            track.style.transform = `translate3d(${newsX}px, 0, 0)`;
+          }
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      })();
+
+      // Random Agriculture Fact Popups
+      const AGRI_FACTS = [
+        "Young sunflower buds track the sun east-to-west, then lock facing east at maturity to warm bees faster at dawn!",
+        "A single large sunflower head can hold 1,200 to 2,000 individual florets arranged in Fibonacci spirals.",
+        "Sunflower oilcake left after pressing contains ~30–35% protein and is prized as high-energy cattle feed.",
+        "Boron deficiency is the #1 hidden cause of hollow, unfilled seeds in the center of the sunflower head."
+      ];
+      function showAgriFact() {
+        const pop = document.getElementById("agriFactPopup");
+        document.getElementById("agriFactText").textContent = AGRI_FACTS[Math.floor(Math.random() * AGRI_FACTS.length)];
+        pop.classList.remove("opacity-0", "pointer-events-none", "translate-y-3");
+        clearTimeout(pop._t);
+        pop._t = setTimeout(() => pop.classList.add("opacity-0", "pointer-events-none", "translate-y-3"), 6500);
+      }
+      document.getElementById("closeFactBtn").addEventListener("click", () => {
+        document.getElementById("agriFactPopup").classList.add("opacity-0", "pointer-events-none", "translate-y-3");
+      });
+      setTimeout(showAgriFact, 4000);
+      setInterval(showAgriFact, 26000);
+
+      document.getElementById("langSelect").addEventListener("change", applyLanguageAndKisanMode);
+      document.getElementById("kisanModeBtn").addEventListener("click", (e) => {
+        kisanMode = !kisanMode;
+        e.target.textContent = kisanMode ? "Kisan Mode: On" : "Kisan Mode: Off";
+        applyLanguageAndKisanMode();
+      });
+      document.getElementById("printSheetBtn").addEventListener("click", () => window.print());
+
+      document.getElementById("hybridSelect").addEventListener("change", (e) => {
+        const v = e.target.value;
+        if (v === "high_oil") {
+          document.getElementById("diamSlider").value = 22;
+          document.getElementById("densitySlider").value = 3.4;
+          document.getElementById("oilPctSlider").value = 42;
+        } else if (v === "drought") {
+          document.getElementById("diamSlider").value = 17;
+          document.getElementById("densitySlider").value = 3.0;
+          document.getElementById("oilPctSlider").value = 38;
+        } else if (v === "jumbo") {
+          document.getElementById("diamSlider").value = 28;
+          document.getElementById("densitySlider").value = 3.6;
+          document.getElementById("oilPctSlider").value = 34;
+        }
+        updateModel();
+      });
+
+      const INDIA_REGIONS = {
+        raichur:     { label: "Raichur / Gadag, Karnataka", lat: 16.21, lon: 77.36, sun: 8.5, rain: 625, msp: 8343, mandiRange: "₹7,800–₹8,550/q", oilPrice: 172 },
+        kurnool:     { label: "Kurnool, Andhra Pradesh",    lat: 15.83, lon: 78.04, sun: 8.5, rain: 600, msp: 8343, mandiRange: "₹7,750–₹8,450/q", oilPrice: 170 },
+        latur:       { label: "Latur / Solapur, Maharashtra", lat: 18.40, lon: 76.56, sun: 8.0, rain: 575, msp: 8343, mandiRange: "₹7,700–₹8,400/q", oilPrice: 168 },
+        kurukshetra: { label: "Kurukshetra, Haryana",       lat: 29.97, lon: 76.88, sun: 9.0, rain: 550, msp: 8343, mandiRange: "₹7,900–₹8,600/q", oilPrice: 175 },
+        mohali:      { label: "Mohali / Ludhiana, Punjab",  lat: 30.70, lon: 76.72, sun: 9.0, rain: 600, msp: 8343, mandiRange: "₹7,950–₹8,650/q", oilPrice: 176 },
+        madhepura:   { label: "Madhepura, Bihar",           lat: 25.92, lon: 86.79, sun: 8.0, rain: 725, msp: 8343, mandiRange: "₹7,600–₹8,350/q", oilPrice: 165 },
+        cuttack:     { label: "Cuttack, Odisha",            lat: 20.46, lon: 85.88, sun: 7.5, rain: 775, msp: 8343, mandiRange: "₹7,650–₹8,343/q", oilPrice: 166 },
+        dindigul:    { label: "Dindigul, Tamil Nadu",       lat: 10.37, lon: 77.98, sun: 8.5, rain: 650, msp: 8343, mandiRange: "₹7,850–₹8,500/q", oilPrice: 172 }
+      };
+
+      async function fetchLiveRegionWeather(regionKey, applyToSliders = false) {
+        const reg = INDIA_REGIONS[regionKey] || INDIA_REGIONS.raichur;
+        const titleEl = document.getElementById("liveWeatherTitle");
+        const dotEl = document.getElementById("weatherStatusDot");
+        const mspEl = document.getElementById("liveMspDetails");
+        mspEl.textContent = `KMS 2026-27 MSP: ₹${reg.msp.toLocaleString("en-IN")}/q • Mandi Range: ${reg.mandiRange}`;
+        titleEl.textContent = `Fetching 7-day forecast for ${reg.label}...`;
+        dotEl.className = "w-2 h-2 rounded-full bg-amber-400 inline-block animate-pulse";
+
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${reg.lat}&longitude=${reg.lon}&daily=precipitation_sum,sunshine_duration&timezone=Asia%2FKolkata`;
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 4000);
+          const res = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(tid);
+          if (!res.ok) throw new Error("Weather HTTP " + res.status);
+          const data = await res.json();
+          const rainArr = (data.daily && data.daily.precipitation_sum) || [];
+          const sunArr = (data.daily && data.daily.sunshine_duration) || [];
+          const total7dRain = rainArr.reduce((a, b) => a + (Number(b) || 0), 0);
+          const avgSunHrs = sunArr.length > 0 ? (sunArr.reduce((a, b) => a + (Number(b) || 0), 0) / sunArr.length) / 3600 : reg.sun;
+
+          dotEl.className = "w-2 h-2 rounded-full bg-emerald-500 inline-block";
+          titleEl.textContent = `Live 7-Day Forecast (${reg.label}): ${total7dRain.toFixed(1)} mm rain • ${avgSunHrs.toFixed(1)} hrs/day sun`;
+          if (applyToSliders && avgSunHrs >= 3) {
+            document.getElementById("sunHoursSlider").value = Math.min(12, Math.max(3, Math.round(avgSunHrs * 2) / 2));
+            updateModel();
+          }
+        } catch (_) {
+          dotEl.className = "w-2 h-2 rounded-full bg-slate-400 inline-block";
+          titleEl.textContent = `Seasonal Baseline (${reg.label}): ${reg.rain} mm/season • ${reg.sun} hrs/day sun (Offline fallback)`;
+        }
+      }
+
+      document.getElementById("regionSelect").addEventListener("change", (e) => {
+        const key = e.target.value;
+        const reg = INDIA_REGIONS[key] || INDIA_REGIONS.raichur;
+        document.getElementById("sunHoursSlider").value = reg.sun;
+        document.getElementById("rainSlider").value = reg.rain;
+        document.getElementById("rawSeedPriceInput").value = reg.msp;
+        document.getElementById("oilPriceInput").value = reg.oilPrice;
+        updateModel();
+        fetchLiveRegionWeather(key, true);
+      });
+
+      document.getElementById("refreshWeatherBtn").addEventListener("click", () => {
+        fetchLiveRegionWeather(document.getElementById("regionSelect").value, true);
+      });
+      fetchLiveRegionWeather("raichur", false);
+
+      document.getElementById("monteCarloBtn").addEventListener("click", () => {
+        const rawArea = Number(document.getElementById("areaSlider").value);
+        const landUnit = document.getElementById("landUnitSelect").value;
+        const acres = rawArea * (landUnit === "hectares" ? 2.47105 : landUnit === "bigha" ? 0.619 : 1.0);
+        const plantsPerAcre = Number(document.getElementById("plantsSlider").value);
+        const diam = Number(document.getElementById("diamSlider").value);
+        const density = Number(document.getElementById("densitySlider").value);
+        const basePoll = Number(document.getElementById("pollSlider").value) / 100;
+        const baseSun = Number(document.getElementById("sunHoursSlider").value);
+        const pLow = Number(document.getElementById("priceLowInput").value) || 140;
+        const pBase = Number(document.getElementById("oilPriceInput").value) || 165;
+        const pPeak = Number(document.getElementById("pricePeakInput").value) || 195;
+        const baseCost = (Number(document.getElementById("costUpfrontInput").value) || 0) + (Number(document.getElementById("costMidInput").value) || 0) + (Number(document.getElementById("costHarvestInput").value) || 0);
+
+        const profits = [];
+        let winCount = 0;
+        for (let s = 0; s < 500; s++) {
+          const sunH = Math.max(3, Math.min(12, baseSun + (Math.random() - 0.5) * 3.5));
+          const eta = (sunH / (sunH + 2.2)) / (10 / 12.2);
+          const poll = Math.max(0.35, Math.min(0.98, basePoll + (Math.random() - 0.5) * 0.22));
+          const rainMult = 0.80 + Math.random() * 0.35;
+          const price = pLow + Math.random() * (pPeak - pLow);
+          const florets = Math.PI * (diam / 2) ** 2 * density;
+          const oilL = acres * plantsPerAcre * florets * poll * rainMult * ((0.000050 * eta * 0.40) / 0.92);
+          const prof = oilL * price - acres * (baseCost + 3500);
+          profits.push(prof);
+          if (prof >= 0) winCount++;
+        }
+        profits.sort((a, b) => a - b);
+        const probPct = Math.round((winCount / 500) * 100);
+        const p5 = Math.round(profits[25]).toLocaleString("en-IN");
+        const med = Math.round(profits[250]).toLocaleString("en-IN");
+        const p95 = Math.round(profits[475]).toLocaleString("en-IN");
+        document.getElementById("monteCarloResult").innerHTML =
+          `<strong>Profit Probability: <span class="text-emerald-700">${probPct}%</span></strong> &bull; Worst (5%): ₹${p5} &bull; Median: ₹${med} &bull; Best (95%): ₹${p95}`;
+      });
+
+      document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
+
+      function setSunTheme(theme) {
+        document.body.setAttribute("data-theme", theme);
+        document.querySelectorAll("button[data-theme-btn]").forEach(b => {
+          const active = b.dataset.themeBtn === theme;
+          b.className = active
+            ? "px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-400 text-[#18221D] cursor-pointer"
+            : "px-2 py-1 rounded-lg text-[11px] font-semibold text-white/85 cursor-pointer";
+        });
+        try { localStorage.setItem("sunmatrix_theme", theme); } catch (_) {}
+      }
+      document.querySelectorAll("button[data-theme-btn]").forEach(b => {
+        b.addEventListener("click", () => setSunTheme(b.dataset.themeBtn));
+      });
+      try {
+        const st = localStorage.getItem("sunmatrix_theme");
+        if (st && ["light", "dark", "neon"].includes(st)) setSunTheme(st);
+      } catch (_) {}
+
+      function renderSavedSeasons() {
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem("sunmatrix_seasons") || "[]"); } catch (_) {}
+        const el = document.getElementById("savedSeasonsList");
+        if (list.length === 0) { el.textContent = "No seasons saved yet."; return; }
+        el.innerHTML = list.map((s, idx) =>
+          `<div class="flex justify-between px-2 py-1 rounded bg-[#FAF8F2] border border-[#E3DDD0]"><span>#${idx + 1} ${s.region} (${s.acres} ac)</span><span>${s.q} | ${s.oil} | <strong>${s.profit}</strong></span></div>`
+        ).join("");
+      }
+      document.getElementById("saveSeasonBtn").addEventListener("click", () => {
+        let list = [];
+        try { list = JSON.parse(localStorage.getItem("sunmatrix_seasons") || "[]"); } catch (_) {}
+        list.unshift({
+          region: document.getElementById("regionSelect").value.toUpperCase(),
+          acres: document.getElementById("areaSlider").value,
+          q: document.getElementById("kpiQuintals").textContent,
+          oil: document.getElementById("kpiOil").textContent,
+          profit: document.getElementById("kpiProfit").textContent
+        });
+        try { localStorage.setItem("sunmatrix_seasons", JSON.stringify(list.slice(0, 5))); } catch (_) {}
+        renderSavedSeasons();
+      });
+      document.getElementById("clearSeasonsBtn").addEventListener("click", () => {
+        try { localStorage.removeItem("sunmatrix_seasons"); } catch (_) {}
+        renderSavedSeasons();
+      });
+      renderSavedSeasons();
+
+      ["diamSlider", "densitySlider", "fibHighlightSelect", "divAngleSlider", "sunAngleSlider", "sunHoursSlider", "areaSlider", "landUnitSelect", "pollSlider", "oilPctSlider", "plantsSlider", "rainSlider", "seedFillSlider", "postLossSlider", "extractMethodSelect", "npkSelect", "priceLowInput", "oilPriceInput", "pricePeakInput", "rawSeedPriceInput", "seedWeightSlider", "moistureSlider", "costUpfrontInput", "costMidInput", "costHarvestInput", "cakePriceInput", "millingFeeInput", "sowingSelect", "pestSelect", "salinitySelect"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateModel);
+      });
+
+      window.addEventListener("resize", resizeThree);
+      updateModel();
+      requestAnimationFrame(animate3D);
+    });
+  </script>
+</body>
+</html>
